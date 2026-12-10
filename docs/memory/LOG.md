@@ -19,3 +19,4 @@
   routing, headers, ports and network isolation checked by hand.
 - No business features yet.
 - Broke: Docker Desktop self-update killed the engine mid-download (see Hard-won facts).
+- Team lead: always discuss before building (CLAUDE.md rule 1).

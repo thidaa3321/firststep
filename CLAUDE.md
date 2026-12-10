@@ -16,7 +16,9 @@ visits once to collect the certificate.
 
 ## Rules
 
-1. Do not build until the user says "go". "Should we...?" is a question, not approval. Draft first.
+1. **Always discuss before building.** Say what you plan to build and any design choices,
+   then wait for "go". A "go" covers only what was discussed. A new design choice means
+   discuss again. "Should we...?" is a question, not approval.
 2. Never claim how a tool or library behaves without reading its docs or source. Say "not checked".
 3. Test what you build. A fact found by running beats a fact read.
 4. When something breaks, read the actual error before theorising.

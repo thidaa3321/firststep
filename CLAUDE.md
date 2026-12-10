@@ -1,0 +1,89 @@
+# FirstSteps
+
+One approval, one birth certificate. A parent approves once on their phone, the
+commune office gets the parents' data from GDI through CamDX, and the parent
+visits once to collect the certificate.
+
+- **For:** CamDX Hackathon 2026 (Ministry of Economy and Finance, Techo Startup Center)
+- **Users:** parents; commune officers
+- **Deadline:** submit **Sun 13 Dec 2026, 13:00**. Presentations 13:30.
+- **Team:** Loch Thida (lead, security, pitch), Mao Sophanit (frontend), Thy Dayuth (backend)
+
+## Start of every session
+
+1. Read this file and `docs/memory/STATE.md`. Trust them over your own memory.
+2. Check `docs/memory/OPEN.md` for blockers and the next task.
+
+## Rules
+
+1. Do not build until the user says "go". "Should we...?" is a question, not approval. Draft first.
+2. Never claim how a tool or library behaves without reading its docs or source. Say "not checked".
+3. Test what you build. A fact found by running beats a fact read.
+4. When something breaks, read the actual error before theorising.
+5. Lost time to a surprise? Add it to "Hard-won facts" the same day.
+6. Before ending a session:
+   - run `bash scripts/update-state.sh`
+   - update `OPEN.md`, `LOG.md`, `DECISIONS.md` if anything changed
+   - `git add CLAUDE.md docs/memory scripts/update-state.sh && git commit -m 'Update memory'`
+
+Keep answers short. Answer first.
+
+## Architecture (planned; see STATE.md for what exists)
+
+```
+Parent browser ── login ──> CamDigiKey [organisers' simulation]
+      │
+      v
+FirstSteps [we build]: Next.js web ─> FastAPI (API + signer) ─> PostgreSQL, Redis
+      │
+      v
+CamDX [organisers' simulation]
+      │                     │
+      v                     v
+Commune dashboard      GDI registry  <── hospital birth notices
+[we simulate]          [we mock]         [we seed]
+```
+
+Flow: parent enters tracking number(s) and approves → commune checks no
+certificate exists → commune gets a use-token from FirstSteps → GDI verifies the
+token and parent-child match → GDI returns approved fields and gaps → parent
+uploads only missing items → officer issues → parent collects.
+
+## Conventions
+
+- **Deploy:** nothing to deploy yet. Plan: Docker Compose on a laptop or one cloud VM.
+- **Secrets:** none yet. Plan: `.env` file and signing keys stay out of git.
+- **Test data:** invented families only.
+
+## Forbidden
+
+- Connecting to live government systems.
+- Storing family records in FirstSteps. Only identity reference, tracking IDs, status, audit metadata.
+- Sending or logging the parent's PIN, session or CamDigiKey credentials. Logs hold metadata only.
+- Releasing data on a used, expired or unverifiable token. Fail closed.
+- Different error messages for "tracking number not found" and "not your child".
+
+## Where things are
+
+- Proposal: `FirstSteps_Proposal.pdf` (repo root, not in git yet)
+- Other documents, one folder up (`../`, outside the repo):
+  - `Cambodia_2026_Inter_Ministerial_Prakas_on_Notification_of_Live_Birth.pdf`
+  - `FirstStep.pdf`, `FirstStep_Hackathon.pptx` (pitch deck)
+  - `Cambodia-Digital-Social-Protection-Platform-Version-1.0.pdf`
+  - `SNAPSHOT-OF-CIVIL-REGISTRATION-AND-VITAL-STATISTICS-SYSTEMS-OF-CAMBODIA_-...pdf`
+  - `leafletgeneraldepartmentidentification00.00.2015.pdf` (scanned, no text layer)
+- Memory: `docs/memory/` (PLAN, STATE, OPEN, DECISIONS, DRAFTS, LOG)
+
+## Hard-won facts
+
+Every bug or surprise that cost more than 30 minutes. Verified only.
+
+Format: **Symptom** / **Real cause** / **Fix**
+
+_None yet._
+
+## Scripts
+
+| Script | What it does |
+|---|---|
+| `scripts/update-state.sh` | Rewrites `docs/memory/STATE.md` from what is actually in the repo and on this machine. Run with `bash scripts/update-state.sh`. |

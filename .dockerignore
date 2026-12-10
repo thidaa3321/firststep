@@ -1,0 +1,9 @@
+.git
+.venv
+.env*
+*.pem
+*.pdf
+**/__pycache__
+web
+docs
+tests

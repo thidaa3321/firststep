@@ -2,7 +2,8 @@
 
 ## Waiting on the team lead
 
-- [ ] "Go" for the next tasks (T3 to T9).
+- [ ] Discuss the next task before building it.
+- [ ] Keep the token redeem step (D13)? Added by Claude, not yet confirmed.
 - [ ] How much build time at the event? Pitch deck notes say about 7 hours
       (Day 1 13:00-15:30 and 16:00-17:30, Day 2 09:00-12:00). Proposal plans morning to evening.
 
@@ -36,13 +37,13 @@ Owners follow the proposal. "Needs" = must be done first.
 |---|---|---|---|
 | ~~T1~~ | DONE 10 Dec. Repo skeleton, Docker Compose, `.gitignore` | Dayuth | - |
 | ~~T2~~ | DONE 10 Dec (`docs/API.md`). API contract between web, backend, commune, GDI | Dayuth, Sophanit | - |
-| T3 | Test data: families, twins, a missing item, an already-issued case | Thida | - |
+| ~~T3~~ | DONE 10 Dec (`docs/TEST-DATA.md`). Test data: families, twins, a missing item, an already-issued case | Thida | - |
 | T4 | Read CamDigiKey integration guide; list what login returns | Thida | - |
 | T5 | Backend: request, approval, status, timeline, withdraw | Dayuth | T1, T2 |
-| T6 | GDI mock with seeded birth notices, parent-child match, gaps | Dayuth | T2, T3 |
+| T6 | GDI mock: database and birth notices DONE 10 Dec. Still to do: release endpoint, parent-child match, gaps | Dayuth | T2 |
 | T7 | Signer and single-use token; GDI verifies it | Dayuth | T5, T6 |
 | T8 | Parent screens: login (stand-in), new request, timeline, withdraw | Sophanit | T2 |
-| T9 | Commune dashboard: queue, duplicate check, review, issue, status push | Sophanit, Dayuth | T5, T7 |
+| T9 | Commune dashboard (database DONE 10 Dec): officer login, queue, duplicate check, review, issue, status push | Sophanit, Dayuth | T5, T7 |
 | T10 | End-to-end happy path working | All | T7, T8, T9 |
 | T11 | Missing-item upload, forward, delete | Sophanit, Dayuth | T10 |
 | T12 | Rejections: replayed token, wrong tracking number, suspended commune | Dayuth | T10 |

@@ -60,7 +60,7 @@ uploads only missing items → officer issues → parent collects.
 - **Security:** real, not simulated. Follow `docs/SECURITY.md` for all code.
 - **Interfaces:** `docs/API.md`. Change it before changing code.
 - **Next.js:** read `web/AGENTS.md` and the docs it points to before writing web code.
-- **Test data:** invented families only.
+- **Test data:** invented families only. See `docs/TEST-DATA.md`.
 
 ## Forbidden
 

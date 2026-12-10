@@ -20,3 +20,10 @@
 - No business features yet.
 - Broke: Docker Desktop self-update killed the engine mid-download (see Hard-won facts).
 - Team lead: always discuss before building (CLAUDE.md rule 1).
+
+## 2026-12-10: fake GDI and commune databases
+- Team lead asked for them; SQLite agreed (D16).
+- GDI birth notice table follows the Prakas Annex 1 form. Six notices, ten parents, four marriages.
+- Commune: two communes, two officers (no passwords), one already-issued certificate.
+- Tested: 21 tests pass; both load in Docker; restart keeps data; reset works.
+- Broke: nothing.

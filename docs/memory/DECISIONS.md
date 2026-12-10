@@ -92,3 +92,9 @@
 - **Rejected:** static pages with `'unsafe-inline'` scripts.
 - **Why:** Next.js docs say nonces need dynamic rendering and do not work with partial prerendering.
 - **Would change if:** page speed becomes a problem in the demo.
+
+## D16. SQLite for the fake GDI and commune databases (10 Dec)
+- **Picked:** one SQLite file each, in its own Docker volume. FirstSteps keeps PostgreSQL.
+- **Rejected:** more PostgreSQL servers or shared databases.
+- **Why:** no extra server to run; separate files show data staying at its source. Team lead agreed.
+- **Would change if:** the organisers provide a GDI or commune simulation.

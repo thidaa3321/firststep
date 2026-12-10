@@ -20,7 +20,7 @@ None. No docker-compose.yml yet.
 ## Git
 
 - Branch: setup-memory
-- Last commit when generated: bc4ff2c Add state generator script
+- Last commit when generated: e9d9118 Keep shell scripts on LF line endings
 - Uncommitted, outside memory files:
       ?? FirstSteps_Proposal.pdf
 

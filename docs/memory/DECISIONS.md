@@ -43,3 +43,52 @@
   Praka 4 of Prakas 4772 lists parent names and mother's/father's phone, but no ID number.
 - **Open:** which field we compare depends on what CamDigiKey login returns (see OPEN Q1).
 - **Would change if:** CamDigiKey returns nothing that appears on a birth notice.
+
+## D8. Security is real; only outside systems are stand-ins (10 Dec)
+- **Picked:** real workflow checks and secure coding in everything we build. Rules in `docs/SECURITY.md`.
+- **Rejected:** faking or simulating security for the demo.
+- **Why:** team lead's call.
+- **Would change if:** nothing expected.
+
+## D9. No CamDX gateway of our own; institution calls are signed (10 Dec)
+- **Picked:** each service signs its requests with its own Ed25519 key. Organisers' CamDX goes in front.
+- **Rejected:** building a mutual-TLS gateway imitating CamDX; unauthenticated calls between mocks.
+- **Why:** CamDX is simulated by organisers, but our endpoints still must know who is calling (D8).
+- **Would change if:** their CamDX simulation already proves the caller's identity to us.
+
+## D10. Malware scan comes last (10 Dec)
+- **Picked:** file type and size checks first; ClamAV only if time allows.
+- **Rejected:** ClamAV from the start.
+- **Why:** not a demo must-have.
+- **Would change if:** judging criteria weigh it.
+
+## D11. Audit log outlives the case (10 Dec)
+- **Picked:** at case close delete identity reference and tracking numbers; keep request ID, action, institution or role, time.
+- **Rejected:** deleting audit entries too (proposal section 10 wording).
+- **Why:** abuse can still be traced with no family data kept.
+- **Would change if:** a legal rule on retention says otherwise.
+
+## D12. Suspend a commune by server command (10 Dec)
+- **Picked:** a command on the backend that blocks tokens for that commune. Must-have.
+- **Rejected:** full admin page first.
+- **Why:** demo must show it; a command adds no web attack surface.
+- **Would change if:** judges need to see it in the UI.
+
+## D13. GDI redeems the token with FirstSteps before releasing (10 Dec)
+- **Picked:** GDI calls `redeem`; backend checks not withdrawn and unused, marks used, in one transaction.
+- **Rejected:** GDI checking and marking the token alone.
+- **Why:** GDI alone cannot know the parent withdrew after the token was issued.
+- **Would change if:** GDI cannot call FirstSteps; then block withdraw while a token is live.
+- **Note:** this is not in the proposal. Claude added it; team lead told in the 10 Dec summary.
+
+## D14. Browser talks only to the web app (10 Dec)
+- **Picked:** Next.js forwards `/api` and `/commune-api`. Only port 3000 is published.
+- **Rejected:** publishing each service with CORS.
+- **Why:** same origin allows strict cookies; internal routes stay unreachable.
+- **Would change if:** organisers' simulations must call our backend from outside.
+
+## D15. Per-request Content Security Policy, so Next.js caching is off (10 Dec)
+- **Picked:** nonce-based CSP in `web/src/proxy.ts`; `cacheComponents` removed.
+- **Rejected:** static pages with `'unsafe-inline'` scripts.
+- **Why:** Next.js docs say nonces need dynamic rendering and do not work with partial prerendering.
+- **Would change if:** page speed becomes a problem in the demo.

@@ -8,3 +8,14 @@
 - Created `CLAUDE.md`, `docs/memory/`, `scripts/update-state.sh`.
 - Wrote task list in OPEN.md. No app code yet.
 - Broke: nothing.
+
+## 2026-12-10: merge, then task 1 (skeleton and API contract)
+- Merged memory branch to main and pushed.
+- Team lead: go, use the suggestions, and security must be real (D8 to D12).
+- Built: Docker Compose with web, backend, commune, gdi, db, redis; security baseline for
+  Python services and web; `docs/API.md`; `docs/SECURITY.md`; `make-env.sh`, `check.sh`.
+- Added beyond the proposal: token redeem step (D13).
+- Tested: `check.sh` passes (11 tests, no known vulnerabilities); all containers healthy;
+  routing, headers, ports and network isolation checked by hand.
+- No business features yet.
+- Broke: Docker Desktop self-update killed the engine mid-download (see Hard-won facts).

@@ -51,8 +51,13 @@ uploads only missing items → officer issues → parent collects.
 
 ## Conventions
 
-- **Deploy:** nothing to deploy yet. Plan: Docker Compose on a laptop or one cloud VM.
-- **Secrets:** none yet. Plan: `.env` file and signing keys stay out of git.
+- **Run:** `bash scripts/make-env.sh` once, then `docker compose up -d --build`. http://localhost:3000
+- **Before every push:** `bash scripts/check.sh`
+- **Deploy:** laptop for now. A cloud VM needs HTTPS first.
+- **Secrets:** `.env` (made by `scripts/make-env.sh`). Secrets and keys stay out of git.
+- **Security:** real, not simulated. Follow `docs/SECURITY.md` for all code.
+- **Interfaces:** `docs/API.md`. Change it before changing code.
+- **Next.js:** read `web/AGENTS.md` and the docs it points to before writing web code.
 - **Test data:** invented families only.
 
 ## Forbidden
@@ -80,10 +85,18 @@ Every bug or surprise that cost more than 30 minutes. Verified only.
 
 Format: **Symptom** / **Real cause** / **Fix**
 
-_None yet._
+### Docker engine dies in the middle of a build
+- **Symptom:** image download fails with `unexpected EOF`, then every command says
+  `failed to connect to the docker API`.
+- **Real cause:** Docker Desktop started updating itself just after launch and stopped the engine
+  (10 Dec, engine 29.8.0 -> 29.10.1).
+- **Fix:** let the installer finish, then run the command again. Start Docker well before a demo
+  so any update happens early.
 
 ## Scripts
 
 | Script | What it does |
 |---|---|
 | `scripts/update-state.sh` | Rewrites `docs/memory/STATE.md` from what is actually in the repo and on this machine. Run with `bash scripts/update-state.sh`. |
+| `scripts/make-env.sh` | Creates `.env` with random passwords. Never overwrites. |
+| `scripts/check.sh` | Secret-file check, Python tests, web lint and build, vulnerability scans. |

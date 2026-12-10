@@ -2,12 +2,13 @@
 
 ## Waiting on the team lead
 
-- [ ] "Go" to start building.
-- [ ] Approve audit log retention (DRAFTS).
-- [ ] Approve skipping our own mTLS gateway and doing the malware scan last (DRAFTS).
-- [ ] Confirm the suspend switch is a must-have (DRAFTS).
+- [ ] "Go" for the next tasks (T3 to T9).
 - [ ] How much build time at the event? Pitch deck notes say about 7 hours
       (Day 1 13:00-15:30 and 16:00-17:30, Day 2 09:00-12:00). Proposal plans morning to evening.
+
+## For the team
+
+- [ ] Dayuth and Sophanit: read `docs/API.md`; the formats and lifetimes in it are proposals.
 
 ## Waiting on organisers (Sat 12 Dec)
 
@@ -24,7 +25,7 @@
 
 ## Blockers
 
-None. Note: Docker was installed but not running on 10 Dec.
+None.
 
 ## Tasks, in blocking order
 
@@ -33,8 +34,8 @@ Owners follow the proposal. "Needs" = must be done first.
 ### Before Saturday
 | # | Task | Owner | Needs |
 |---|---|---|---|
-| T1 | Repo skeleton, Docker Compose, `.gitignore` | Dayuth | go |
-| T2 | API contract: endpoints and message shapes between web, backend, commune, GDI | Dayuth, Sophanit | go |
+| ~~T1~~ | DONE 10 Dec. Repo skeleton, Docker Compose, `.gitignore` | Dayuth | - |
+| ~~T2~~ | DONE 10 Dec (`docs/API.md`). API contract between web, backend, commune, GDI | Dayuth, Sophanit | - |
 | T3 | Test data: families, twins, a missing item, an already-issued case | Thida | - |
 | T4 | Read CamDigiKey integration guide; list what login returns | Thida | - |
 | T5 | Backend: request, approval, status, timeline, withdraw | Dayuth | T1, T2 |
@@ -62,6 +63,7 @@ Owners follow the proposal. "Needs" = must be done first.
 
 ## Go-live (demo) checklist
 
+- [ ] Docker started early on demo day, no update pending
 - [ ] Fresh start with one command works
 - [ ] Demo data seeded
 - [ ] Login to "ready for collection" runs end to end

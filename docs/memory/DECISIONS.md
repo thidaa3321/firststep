@@ -41,7 +41,8 @@
 - **Rejected:** depending on a parent ID number on the notice.
 - **Why:** GDI receives the notice from the hospital with tracking number, child and parent info.
   Praka 4 of Prakas 4772 lists parent names and mother's/father's phone, but no ID number.
-- **Open:** which field we compare depends on what CamDigiKey login returns (see OPEN Q1).
+- **Agreed 10 Dec:** match by phone number plus name, as mother or father.
+- **Open:** whether CamDigiKey login returns phone and name (OPEN Q1); how to compare names written differently.
 - **Would change if:** CamDigiKey returns nothing that appears on a birth notice.
 
 ## D8. Security is real; only outside systems are stand-ins (10 Dec)
@@ -79,7 +80,7 @@
 - **Rejected:** GDI checking and marking the token alone.
 - **Why:** GDI alone cannot know the parent withdrew after the token was issued.
 - **Would change if:** GDI cannot call FirstSteps; then block withdraw while a token is live.
-- **Note:** this is not in the proposal. Claude added it; team lead told in the 10 Dec summary.
+- **Note:** not in the proposal. Claude added it; team lead confirmed on 10 Dec.
 
 ## D14. Browser talks only to the web app (10 Dec)
 - **Picked:** Next.js forwards `/api` and `/commune-api`. Only port 3000 is published.
@@ -98,3 +99,9 @@
 - **Rejected:** more PostgreSQL servers or shared databases.
 - **Why:** no extra server to run; separate files show data staying at its source. Team lead agreed.
 - **Would change if:** the organisers provide a GDI or commune simulation.
+
+## D17. Design documents in Markdown with Mermaid diagrams (10 Dec)
+- **Picked:** `docs/ARCHITECTURE.md`, `DESIGN.md`, `TECHNOLOGY.md`, with Mermaid diagrams and a short summary for judges.
+- **Rejected:** picture files for diagrams.
+- **Why:** GitHub draws Mermaid; easy to change. Team lead agreed.
+- **Would change if:** the pitch needs pictures; then export them from Mermaid.

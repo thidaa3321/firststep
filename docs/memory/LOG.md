@@ -27,3 +27,11 @@
 - Commune: two communes, two officers (no passwords), one already-issued certificate.
 - Tested: 21 tests pass; both load in Docker; restart keeps data; reset works.
 - Broke: nothing.
+
+## 2026-12-10: architecture, design and technology documents
+- Team lead agreed: Mermaid diagrams, keep redeem step (D13), match parent by phone plus name (D7),
+  summary for judges.
+- Wrote `docs/ARCHITECTURE.md`, `DESIGN.md`, `TECHNOLOGY.md`, `docs/README.md`. 11 diagrams.
+- Tested: every diagram rendered with mermaid-cli 12.2.0 (using Edge) and looked at.
+- Proposed, not reviewed: FirstSteps tables, missing-item codes, which states can expire.
+- Broke: nothing.

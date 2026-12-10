@@ -3,7 +3,7 @@
 ## Waiting on the team lead
 
 - [ ] Discuss the next task before building it.
-- [ ] Keep the token redeem step (D13)? Added by Claude, not yet confirmed.
+- [ ] Review items marked **Proposed** in `docs/DESIGN.md`: FirstSteps tables, missing-item codes, which states can expire.
 - [ ] How much build time at the event? Pitch deck notes say about 7 hours
       (Day 1 13:00-15:30 and 16:00-17:30, Day 2 09:00-12:00). Proposal plans morning to evening.
 

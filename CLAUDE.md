@@ -79,6 +79,8 @@ uploads only missing items → officer issues → parent collects.
   - `Cambodia-Digital-Social-Protection-Platform-Version-1.0.pdf`
   - `SNAPSHOT-OF-CIVIL-REGISTRATION-AND-VITAL-STATISTICS-SYSTEMS-OF-CAMBODIA_-...pdf`
   - `leafletgeneraldepartmentidentification00.00.2015.pdf` (scanned, no text layer)
+- Design: `docs/README.md` lists ARCHITECTURE, DESIGN, TECHNOLOGY, API, SECURITY, TEST-DATA.
+  Update them when the design changes. Re-render diagrams to check them before pushing.
 - Memory: `docs/memory/` (PLAN, STATE, OPEN, DECISIONS, DRAFTS, LOG)
 
 ## Hard-won facts

@@ -41,13 +41,21 @@ services:
 
   commune:
     <<: *python
-    command: ["uvicorn", "mocks.commune.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]
+    command: ["sh", "-c", "python -m mocks.commune.seed && exec uvicorn mocks.commune.main:app --host 0.0.0.0 --port 8000 --no-server-header"]
+    environment:
+      DB_PATH: /data/commune.db
+    volumes:
+      - communedata:/data
     healthcheck: *healthcheck
     networks: [frontend, exchange]
 
   gdi:
     <<: *python
-    command: ["uvicorn", "mocks.gdi.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]
+    command: ["sh", "-c", "python -m mocks.gdi.seed && exec uvicorn mocks.gdi.main:app --host 0.0.0.0 --port 8000 --no-server-header"]
+    environment:
+      DB_PATH: /data/gdi.db
+    volumes:
+      - gdidata:/data
     healthcheck: *healthcheck
     networks: [exchange]
 
@@ -82,3 +90,5 @@ networks:
 
 volumes:
   dbdata:
+  gdidata:
+  communedata:

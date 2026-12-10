@@ -32,4 +32,5 @@ bash scripts/check.sh             # run before every push
 | `shared/` | Security baseline used by all Python services |
 | `docs/API.md` | How the parts talk |
 | `docs/SECURITY.md` | Security rules |
+| `docs/TEST-DATA.md` | Test families, and how to reset them |
 | `docs/memory/` | Project memory. Start with `STATE.md` and `OPEN.md` |

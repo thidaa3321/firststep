@@ -5,6 +5,10 @@
 *.pem
 *.key
 
+# local fake databases
+.data/
+*.db
+
 # python
 .venv/
 __pycache__/

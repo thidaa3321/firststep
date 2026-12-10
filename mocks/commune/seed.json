@@ -1,0 +1,21 @@
+{
+  "communes": [
+    { "commune_id": "demo-a", "name": "Demo Commune A" },
+    { "commune_id": "demo-b", "name": "Demo Commune B" }
+  ],
+  "officers": [
+    { "username": "officer.a", "display_name": "Test Officer A", "commune_id": "demo-a", "password_hash": null },
+    { "username": "officer.b", "display_name": "Test Officer B", "commune_id": "demo-b", "password_hash": null }
+  ],
+  "birth_certificates": [
+    {
+      "certificate_number": "CERT-TEST-0001",
+      "tracking_number": "FS-2026-000401",
+      "commune_id": "demo-a",
+      "child_surname": "Tep",
+      "child_given_name": "Kosal",
+      "date_of_birth": "2026-11-16",
+      "issued_on": "2026-11-30"
+    }
+  ]
+}

@@ -105,3 +105,29 @@
 - **Rejected:** picture files for diagrams.
 - **Why:** GitHub draws Mermaid; easy to change. Team lead agreed.
 - **Would change if:** the pitch needs pictures; then export them from Mermaid.
+
+## D18. Follow the MVP build plan: one server (11 Dec)
+- **Picked:** `FirstSteps_MVP_Build_Plan.pdf`. One FastAPI server in `mvp/`, mocks beside it.
+- **Rejected:** continuing the Docker / Next.js / PostgreSQL / Redis skeleton.
+- **Why:** team lead's call; far smaller to finish and demo. Replaces D1, D9, D14, D15, D16.
+- **Would change if:** organisers require something the single server cannot do.
+
+## D19. Python's built-in sqlite3, not SQLAlchemy (11 Dec)
+- **Picked:** `sqlite3` with bound parameters.
+- **Rejected:** SQLAlchemy.
+- **Why:** Windows blocked one of its compiled files on the demo laptop. SECURITY.md rule 2's aim
+  (no SQL built from values) is still met.
+- **Would change if:** moving to PostgreSQL after the hackathon.
+
+## D20. No token redeem call back to FirstSteps (11 Dec)
+- **Picked:** GDI keeps its own used-token list; FirstSteps refuses withdrawal while a token is live.
+- **Rejected:** the redeem step (D13), which is not in the build plan.
+- **Why:** this is D13's stated fallback, and keeps the demo log short.
+- **Would change if:** parents must be able to withdraw during those 5 minutes.
+
+## D21. Web app rebuilt in plain HTML/JS from the prototype (11 Dec)
+- **Picked:** same look (its stylesheet, fonts, artwork), new code. Demo screen at `/`, full portal at `/portal`.
+- **Rejected:** Next.js; the prototype's source is not available.
+- **Why:** one server, no build step.
+- **Would change if:** nothing expected.
+

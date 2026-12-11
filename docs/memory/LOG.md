@@ -35,3 +35,16 @@
 - Tested: every diagram rendered with mermaid-cli 12.2.0 (using Edge) and looked at.
 - Proposed, not reviewed: FirstSteps tables, missing-item codes, which states can expire.
 - Broke: nothing.
+
+## 2026-12-11: built the MVP
+- Team lead: follow the new build plan, build frontend and backend, no prototype source exists.
+- Built `mvp/`: FirstSteps API, simulated CamDX, commune and GDI mocks, signed tokens, web app
+  rebuilt from the prototype site, split demo screen, offline backup, README, data dictionary,
+  demo script. Decisions D18-D21.
+- Tested: 42 end-to-end tests pass, also after a fresh install in an empty folder. Demo clicked
+  through in headless Edge three times in a row; duplicate, not-your-child, collect, withdraw,
+  wrong PIN, Khmer, offline backup also run.
+- Not tested: a real phone, other browsers, a second laptop, Khmer wording by a reader.
+- Found: submission is 11:45-12:00 Sunday, not 13:00.
+- Broke: Windows blocked a SQLAlchemy file; switched to sqlite3.
+

@@ -34,10 +34,11 @@ tool() { # name, command...
   echo
   echo "| Component | Path | Status |"
   echo "|---|---|---|"
-  component "Parent web app + commune dashboard" web
-  component "Backend (API + signer)" backend
-  component "Mocks (GDI, hospital, stand-ins)" mocks
-  component "Docker Compose" docker-compose.yml
+  component "MVP (server, web app, mocks)" mvp
+  component "Old skeleton: web (not used)" web
+  component "Old skeleton: backend (not used)" backend
+  component "Old skeleton: mocks (not used)" mocks
+  component "Old skeleton: Docker Compose (not used)" docker-compose.yml
   echo
   echo "## Running services"
   echo

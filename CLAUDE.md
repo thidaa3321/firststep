@@ -6,7 +6,8 @@ visits once to collect the certificate.
 
 - **For:** CamDX Hackathon 2026 (Ministry of Economy and Finance, Techo Startup Center)
 - **Users:** parents; commune officers
-- **Deadline:** submit **Sun 13 Dec 2026, 13:00**. Presentations 13:30.
+- **Deadline:** submit **Sun 13 Dec 2026, 11:45-12:00**. Presentations from 13:00.
+  (Revised agenda v1; checked 11 Dec.) Slot: 5 min demo, 2 min questions.
 - **Team:** Loch Thida (lead, security, pitch), Mao Sophanit (frontend), Thy Dayuth (backend)
 
 ## Start of every session
@@ -30,7 +31,17 @@ visits once to collect the certificate.
 
 Keep answers short. Answer first.
 
-## Architecture (planned; see STATE.md for what exists)
+## The MVP is in `mvp/` (since 11 Dec)
+
+Follows `FirstSteps_MVP_Build_Plan.pdf`: one FastAPI server, plain HTML/JS web app,
+commune and GDI mocks beside it. See `mvp/README.md`.
+`web/`, `backend/`, `mocks/`, `docker-compose.yml` are the older skeleton: **not used, do not build on them.**
+
+- **Run:** `cd mvp && ../.venv/Scripts/python run.py` -> http://localhost:8000
+- **Test:** `cd mvp && ../.venv/Scripts/python -m pytest`
+- **Demo script:** `mvp/docs/DEMO-SCRIPT.md`
+
+## Architecture of the older skeleton and the proposal
 
 ```
 Parent browser ── login ──> CamDigiKey [organisers' simulation]
@@ -53,7 +64,7 @@ uploads only missing items → officer issues → parent collects.
 
 ## Conventions
 
-- **Run:** `bash scripts/make-env.sh` once, then `docker compose up -d --build`. http://localhost:3000
+- **Older skeleton run:** `bash scripts/make-env.sh` once, then `docker compose up -d --build`. http://localhost:3000
 - **Before every push:** `bash scripts/check.sh`
 - **Deploy:** laptop for now. A cloud VM needs HTTPS first.
 - **Secrets:** `.env` (made by `scripts/make-env.sh`). Secrets and keys stay out of git.
@@ -96,6 +107,11 @@ Format: **Symptom** / **Real cause** / **Fix**
   (10 Dec, engine 29.8.0 -> 29.10.1).
 - **Fix:** let the installer finish, then run the command again. Start Docker well before a demo
   so any update happens early.
+
+### Windows blocks a Python library file
+- **Symptom:** `ImportError: DLL load failed while importing _util_cy: An Application Control policy has blocked this file.`
+- **Real cause:** Windows on the lead's laptop blocked a compiled file inside SQLAlchemy.
+- **Fix:** the MVP uses Python's built-in `sqlite3` instead (D19). After adding any package, run the tests on the demo laptop.
 
 ## Scripts
 

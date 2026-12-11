@@ -121,7 +121,12 @@ function onRoute() {
   state.upload = null;
   state.search = "";
   state.filter = "all";
-  if (state.route === "new") state.form = newForm();
+  if (state.route === "new") {
+    state.form = newForm();
+    // Demo: start with this parent's own sample numbers, so nobody has to invent one.
+    const persona = state.parent && state.personas.find((p) => p.ref === state.parent.ref);
+    if (persona) state.form.tracking = [...persona.tracking];
+  }
   render();
   window.scrollTo(0, 0);
 }
@@ -317,6 +322,7 @@ function overview() {
   const items = state.items;
   const open = items.filter((i) => ["received", "checked", "review", "missing"].includes(i.status)).length;
   const ready = items.filter((i) => i.status === "ready").length;
+  const collected = items.filter((i) => i.status === "collected").length;
   const stat = (name, value, label, colour) => h("div", { class: "stat" },
     h("span", { class: "tile " + colour }, icon(name, 22)),
     h("div", null, h("strong", null, String(value).padStart(2, "0")), h("small", null, label)));
@@ -334,7 +340,8 @@ function overview() {
     h("div", { class: "stats" },
       stat("list", items.length, t("Total requests", "សំណើសរុប"), "mint"),
       stat("clock", open, t("In progress", "កំពុងដំណើរការ"), "blue"),
-      stat("checks", ready, t("Ready to collect", "អាចទៅទទួលបាន"), "peach")),
+      stat("checks", ready, t("Ready to collect", "អាចទៅទទួលបាន"), "peach"),
+      stat("check", collected, t("Collected", "បានទទួលរួច"), "mint")),
     h("div", { class: "lower" },
       h("section", { class: "panel recent" },
         h("div", { class: "panelhead" }, h("h2", null, t("Recent requests", "សំណើថ្មីៗ")),
@@ -419,7 +426,7 @@ function newRequest() {
     h("h2", null, t("Enter birth notice details", "បញ្ចូលព័ត៌មានលិខិតជូនដំណឹងកំណើត")),
     h("p", null, t("Use the tracking number on each child’s hospital birth notice.", "ប្រើលេខតាមដានលើលិខិតជូនដំណឹងកំណើតរបស់កូនម្នាក់ៗ។")),
     h("div", { class: "demo-box" },
-      h("small", null, icon("flask", 14), " ", t("Sample numbers (synthetic):", "លេខគំរូ៖")),
+      h("small", null, icon("flask", 14), " ", t("Your sample numbers are filled in. GDI refuses made-up numbers.", "លេខគំរូរបស់អ្នកត្រូវបានបំពេញរួចហើយ។")),
       h("div", { class: "chips" }, samples.map(([label, list]) =>
         h("button", { type: "button", class: "secondary small", onclick: () => { form.tracking = [...list]; render(); } }, label)))),
     h("form", {
@@ -480,6 +487,10 @@ function parentDetail(request) {
       h("span", null, t("Ready! Show this pickup code at ", "រួចរាល់! បង្ហាញលេខកូដនេះនៅ "), communeName(request.commune)),
       h("output", null, request.pickup_code),
       h("small", null, t("Bring your identification.", "សូមយកអត្តសញ្ញាណបណ្ណ។"))),
+    request.status === "rejected" && h("div", { class: "actionbox refused" },
+      h("h3", null, t("Check your tracking number", "សូមពិនិត្យលេខតាមដាន")),
+      h("p", null, t("Use the number printed on your child’s hospital birth notice.", "ប្រើលេខនៅលើលិខិតជូនដំណឹងកំណើតរបស់កូនអ្នក។")),
+      h("button", { class: "primary", onclick: () => go("new") }, icon("plus", 17), t("New request", "សំណើថ្មី"))),
     request.status === "missing" && h("div", { class: "actionbox needed" },
       h("h3", null, icon("upload", 19), t("Needed from you: ", "ត្រូវការពីអ្នក៖ "), tr(MISSING_ITEMS[item] || [item, item])),
       h("p", null, t("GDI has no record of this, so only this one item is needed.", "GDI មិនមានកំណត់ត្រានេះ ដូច្នេះត្រូវការតែឯកសារនេះប៉ុណ្ណោះ។")),
@@ -605,7 +616,8 @@ function officerAction(item) {
         button(t("Confirm collection", "បញ្ជាក់ការប្រគល់"), "collect"));
     case "rejected":
       return h("div", { class: "actionbox refused" }, h("h3", null, t("GDI released nothing", "GDI មិនបានផ្តល់ទិន្នន័យ")),
-        h("p", null, t("The birth notice could not be verified for this parent.", "មិនអាចផ្ទៀងផ្ទាត់លិខិតជូនដំណឹងកំណើតបានទេ។")));
+        h("p", null, t("The birth notice could not be verified for this parent.", "មិនអាចផ្ទៀងផ្ទាត់លិខិតជូនដំណឹងកំណើតបានទេ។")),
+        h("p", null, t("Ask the parent to check the tracking number and send a new request.", "សូមឱ្យឪពុកម្តាយពិនិត្យលេខតាមដាន ហើយដាក់សំណើថ្មី។")));
     default:
       return null;
   }
@@ -728,6 +740,8 @@ function shell() {
           h("span", null, t("Demo with synthetic data", "ទិន្នន័យគំរូ"))))));
 }
 
+let shownItems = "";
+
 function render() {
   if (!state.config) return;
   const focused = document.activeElement && document.activeElement.id;
@@ -738,6 +752,7 @@ function render() {
   if (signedIn()) screen = shell();
   else screen = state.view === "officer" ? officerSignInScreen() : parentSignIn();
   root.replaceChildren(screen);
+  shownItems = JSON.stringify(state.items);
   if (focused) {
     const el = document.getElementById(focused);
     if (el) el.focus({ preventScroll: true });
@@ -745,15 +760,12 @@ function render() {
 }
 
 /* Keep both screens up to date while the other side works. */
-let lastSeen = "";
 async function poll() {
   if (signedIn() && !state.busy && !document.hidden) {
     try {
-      const before = JSON.stringify(state.items);
       await loadItems();
-      const now = JSON.stringify(state.items);
-      if (now !== before && now !== lastSeen && !state.busy && !["new"].includes(state.route)) render();
-      lastSeen = now;
+      // Compare with what is on screen, so a change is never missed. The form is left alone.
+      if (!state.busy && state.route !== "new" && JSON.stringify(state.items) !== shownItems) render();
     } catch (error) {
       if (error.code === "session_expired") { await signedOut(); render(); }
     }

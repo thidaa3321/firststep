@@ -2,39 +2,34 @@
 
 One approval, one birth certificate. CamDX Hackathon 2026.
 
-**The working MVP is in [`mvp/`](mvp/README.md).** Start there.
+A parent approves once on their phone, the commune gets the data it needs from GDI
+through CamDX, and the parent visits once to collect the certificate.
 
-The rest of this page describes the older skeleton, which is no longer used.
+> Demo with invented data. CamDigiKey and CamDX are simulated; the commune system and GDI are mocks.
 
-## Run the old skeleton
-
-Needs Docker, Python and Node. Use Git Bash on Windows.
-
-```bash
-bash scripts/make-env.sh          # once: creates .env with random passwords
-docker compose up -d --build      # start everything
-```
-
-Open http://localhost:3000. Stop with `docker compose down`.
-
-## Develop
+## Run it
 
 ```bash
+cd mvp
 python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements-dev.txt   # Linux/Mac: .venv/bin/python
-(cd web && npm ci)
-bash scripts/check.sh             # run before every push
+.venv\Scripts\activate           # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python run.py
 ```
 
-## Layout
+Open http://localhost:8000.
 
-| Path | What |
+## Read next
+
+| Document | What it covers |
 |---|---|
-| `web/` | Next.js: parent screens and commune dashboard |
-| `backend/` | FirstSteps API and signer |
-| `mocks/` | Simulated commune office and GDI |
-| `shared/` | Security baseline used by all Python services |
-| `docs/API.md` | How the parts talk |
-| `docs/SECURITY.md` | Security rules |
-| `docs/TEST-DATA.md` | Test families, and how to reset them |
-| `docs/memory/` | Project memory. Start with `STATE.md` and `OPEN.md` |
+| [mvp/README.md](mvp/README.md) | Data flow, what is real and what is simulated, endpoints, datasets, AI declaration |
+| [mvp/docs/DATA-DICTIONARY.md](mvp/docs/DATA-DICTIONARY.md) | Every field, its source and who receives it |
+| [mvp/docs/DEMO-SCRIPT.md](mvp/docs/DEMO-SCRIPT.md) | The 5-minute demo, click by click |
+| [docs/SECURITY.md](docs/SECURITY.md) | Security rules and what is covered |
+
+## Before every push
+
+```bash
+bash scripts/check.sh      # secrets, tests, vulnerability scan (Git Bash on Windows)
+```

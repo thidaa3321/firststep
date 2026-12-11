@@ -131,3 +131,9 @@
 - **Why:** one server, no build step.
 - **Would change if:** nothing expected.
 
+## D22. Remove the first skeleton (11 Dec)
+- **Picked:** delete the Docker/Next.js skeleton and its design documents; merge the MVP into `main`.
+- **Rejected:** keeping both.
+- **Why:** team lead agreed. Two versions would confuse the team and judges; history keeps the old one.
+- **Would change if:** nothing expected.
+

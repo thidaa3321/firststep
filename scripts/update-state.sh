@@ -34,21 +34,10 @@ tool() { # name, command...
   echo
   echo "| Component | Path | Status |"
   echo "|---|---|---|"
-  component "MVP (server, web app, mocks)" mvp
-  component "Old skeleton: web (not used)" web
-  component "Old skeleton: backend (not used)" backend
-  component "Old skeleton: mocks (not used)" mocks
-  component "Old skeleton: Docker Compose (not used)" docker-compose.yml
-  echo
-  echo "## Running services"
-  echo
-  if [ ! -e docker-compose.yml ]; then
-    echo "None. No docker-compose.yml yet."
-  elif services=$(docker compose ps --format '- {{.Service}}: {{.State}}' 2>/dev/null); then
-    echo "${services:-None running.}"
-  else
-    echo "Could not ask Docker (is it running?)."
-  fi
+  component "App: server, FirstSteps API" mvp/app
+  component "App: web pages" mvp/app/static
+  component "App: commune and GDI mocks" mvp/mocks
+  component "App: tests" mvp/tests
   echo
   echo "## Git"
   echo
@@ -62,9 +51,6 @@ tool() { # name, command...
   echo
   tool git git --version
   tool python python --version
-  tool node node --version
-  tool "docker CLI" docker --version
-  tool "docker engine running, version" docker info --format '{{.ServerVersion}}'
 } > "$out"
 
 echo "Wrote $out"

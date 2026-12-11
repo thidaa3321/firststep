@@ -78,3 +78,4 @@ a.switcher { text-decoration: none; color: inherit; }
 .embedded.officer-view .office-select .field { display: flex; flex-direction: row; white-space: nowrap; }
 .embedded.officer-view .office-select select { width: auto; }
 .pinpad .pin-input { width: 100%; border: 1px solid #b9cbc0; border-radius: 10px; background: #fff; padding: 8px; text-align: center; letter-spacing: .5em; font-size: 1.2rem; }
+.stats { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }

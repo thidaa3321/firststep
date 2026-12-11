@@ -48,3 +48,9 @@
 - Found: submission is 11:45-12:00 Sunday, not 13:00.
 - Broke: Windows blocked a SQLAlchemy file; switched to sqlite3.
 
+## 2026-12-11: fixes, cleanup, merge to main
+- "GDI released nothing" was made-up tracking numbers, not a bug. The form now starts with the
+  parent's sample numbers and a refusal says what to do.
+- Added a "Collected" counter; tightened auto-refresh.
+- Removed the old skeleton (D22) and merged `mvp` into `main`.
+

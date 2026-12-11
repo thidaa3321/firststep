@@ -31,47 +31,34 @@ visits once to collect the certificate.
 
 Keep answers short. Answer first.
 
-## The MVP is in `mvp/` (since 11 Dec)
+## The app
 
-Follows `FirstSteps_MVP_Build_Plan.pdf`: one FastAPI server, plain HTML/JS web app,
-commune and GDI mocks beside it. See `mvp/README.md`.
-`web/`, `backend/`, `mocks/`, `docker-compose.yml` are the older skeleton: **not used, do not build on them.**
-
-- **Run:** `cd mvp && ../.venv/Scripts/python run.py` -> http://localhost:8000
-- **Test:** `cd mvp && ../.venv/Scripts/python -m pytest`
-- **Demo script:** `mvp/docs/DEMO-SCRIPT.md`
-
-## Architecture of the older skeleton and the proposal
+All code is in `mvp/`. One FastAPI server, plain HTML/JS web app, commune and GDI mocks
+beside it. Follows `FirstSteps_MVP_Build_Plan.pdf`. The first Docker/Next.js skeleton was
+removed on 11 Dec (in git history up to `4fdf876`).
 
 ```
-Parent browser ── login ──> CamDigiKey [organisers' simulation]
+Parent browser ── simulated CamDigiKey login
       │
       v
-FirstSteps [we build]: Next.js web ─> FastAPI (API + signer) ─> PostgreSQL, Redis
-      │
-      v
-CamDX [organisers' simulation]
-      │                     │
-      v                     v
-Commune dashboard      GDI registry  <── hospital birth notices
-[we simulate]          [we mock]         [we seed]
+FirstSteps ── simulated CamDX (real HTTP) ──> Commune mock ──> GDI mock
 ```
 
 Flow: parent enters tracking number(s) and approves → commune checks no
-certificate exists → commune gets a use-token from FirstSteps → GDI verifies the
+certificate exists → commune gets a 5-minute token from FirstSteps → GDI verifies the
 token and parent-child match → GDI returns approved fields and gaps → parent
 uploads only missing items → officer issues → parent collects.
 
 ## Conventions
 
-- **Older skeleton run:** `bash scripts/make-env.sh` once, then `docker compose up -d --build`. http://localhost:3000
-- **Before every push:** `bash scripts/check.sh`
+- **Run:** `cd mvp && ../.venv/Scripts/python run.py` -> http://localhost:8000
+- **Before every push:** `bash scripts/check.sh` (it resets the demo data)
+- **Demo script:** `mvp/docs/DEMO-SCRIPT.md`
 - **Deploy:** laptop for now. A cloud VM needs HTTPS first.
-- **Secrets:** `.env` (made by `scripts/make-env.sh`). Secrets and keys stay out of git.
+- **Secrets:** keys are generated into `mvp/keys/` on first run. Keys stay out of git.
 - **Security:** real, not simulated. Follow `docs/SECURITY.md` for all code.
-- **Interfaces:** `docs/API.md`. Change it before changing code.
-- **Next.js:** read `web/AGENTS.md` and the docs it points to before writing web code.
-- **Test data:** invented families only. See `docs/TEST-DATA.md`.
+- **Interfaces:** endpoint table in `mvp/README.md`. Change it before changing code.
+- **Test data:** invented families only, in `mvp/data/`.
 
 ## Forbidden
 
@@ -90,8 +77,7 @@ uploads only missing items → officer issues → parent collects.
   - `Cambodia-Digital-Social-Protection-Platform-Version-1.0.pdf`
   - `SNAPSHOT-OF-CIVIL-REGISTRATION-AND-VITAL-STATISTICS-SYSTEMS-OF-CAMBODIA_-...pdf`
   - `leafletgeneraldepartmentidentification00.00.2015.pdf` (scanned, no text layer)
-- Design: `docs/README.md` lists ARCHITECTURE, DESIGN, TECHNOLOGY, API, SECURITY, TEST-DATA.
-  Update them when the design changes. Re-render diagrams to check them before pushing.
+- Documents: `docs/README.md` lists them. Re-render diagrams to check them before pushing.
 - Memory: `docs/memory/` (PLAN, STATE, OPEN, DECISIONS, DRAFTS, LOG)
 
 ## Hard-won facts
@@ -100,24 +86,14 @@ Every bug or surprise that cost more than 30 minutes. Verified only.
 
 Format: **Symptom** / **Real cause** / **Fix**
 
-### Docker engine dies in the middle of a build
-- **Symptom:** image download fails with `unexpected EOF`, then every command says
-  `failed to connect to the docker API`.
-- **Real cause:** Docker Desktop started updating itself just after launch and stopped the engine
-  (10 Dec, engine 29.8.0 -> 29.10.1).
-- **Fix:** let the installer finish, then run the command again. Start Docker well before a demo
-  so any update happens early.
-
 ### Windows blocks a Python library file
 - **Symptom:** `ImportError: DLL load failed while importing _util_cy: An Application Control policy has blocked this file.`
 - **Real cause:** Windows on the lead's laptop blocked a compiled file inside SQLAlchemy.
 - **Fix:** the MVP uses Python's built-in `sqlite3` instead (D19). After adding any package, run the tests on the demo laptop.
-- **Also:** `bash scripts/check.sh` stops on this laptop at the old `tests/test_mock_databases.py`.
 
 ## Scripts
 
 | Script | What it does |
 |---|---|
 | `scripts/update-state.sh` | Rewrites `docs/memory/STATE.md` from what is actually in the repo and on this machine. Run with `bash scripts/update-state.sh`. |
-| `scripts/make-env.sh` | Creates `.env` with random passwords. Never overwrites. |
-| `scripts/check.sh` | Secret-file check, Python tests, web lint and build, vulnerability scans. |
+| `scripts/check.sh` | Secret-file check, tests, vulnerability scan. |

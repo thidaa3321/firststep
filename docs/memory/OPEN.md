@@ -3,7 +3,6 @@
 ## Waiting on the team lead
 
 - [ ] Try the MVP (`cd mvp && ../.venv/Scripts/python run.py`) and say what to change.
-- [ ] `mvp/` is pushed on branch `mvp` (11 Dec). Merge it into `main`?
 
 ## Next, in order (submit Sun 11:45)
 
@@ -38,7 +37,6 @@ None.
 
 ## Go-live (demo) checklist
 
-- [ ] Docker started early on demo day, no update pending
 - [x] Fresh start with one command works (11 Dec)
 - [x] Demo data seeded (11 Dec)
 - [x] Login to "ready for collection" runs end to end (11 Dec)

@@ -1,0 +1,195 @@
+/* OFFLINE BACKUP ONLY. Imitates the server inside the browser so the demo can
+   still be shown if the server will not start. No network, no signatures, no
+   security: the real checks are in the Python server. */
+"use strict";
+
+const MockApi = (() => {
+  const KEY = "firststeps-offline";
+  const D = typeof OFFLINE_DATA === "undefined" ? null : OFFLINE_DATA;
+  let memory = null;
+
+  function load() {
+    try {
+      const saved = localStorage.getItem(KEY);
+      if (saved) return JSON.parse(saved);
+    } catch { /* storage blocked: stay in memory */ }
+    return memory || { parent: null, officer: null, cases: [], log: [], seq: 0 };
+  }
+  function save(state) {
+    memory = state;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* ignore */ }
+  }
+  const fail = (code) => { throw { code }; };
+  const now = () => new Date().toISOString();
+  const random = () => Math.random().toString(16).slice(2, 8).toUpperCase();
+  const person = (ref) => D.parents.find((p) => p.ref === ref);
+
+  function log(state, from, to, label, path, status = 200, reply = null) {
+    state.log.push({
+      seq: ++state.seq, at: now(), from, to, label, method: "POST", path, status,
+      ok: status < 300, sent: { note: "offline backup: no real call was made" }, received: reply,
+    });
+  }
+  function move(c, status, code = status) {
+    c.status = status;
+    c.events.push({ code, at: now() });
+  }
+  const parentView = (c) => ({
+    id: c.id, reference: c.reference, commune: c.commune, tracking_numbers: c.tracking_numbers,
+    status: c.status, released: c.released, missing_items: c.missing_items, pickup_code: c.pickup_code,
+    created_at: c.created_at, events: c.events,
+    can_withdraw: !c.released && ["received", "checked"].includes(c.status),
+  });
+  const officerView = (c) => ({
+    request_id: c.id, reference: c.reference, commune: c.commune, tracking_numbers: c.tracking_numbers,
+    status: c.status, created_at: c.created_at, registry_check: c.registry_check, data: c.data,
+    gaps: c.gaps, uploads: c.uploads, certificates: c.certificates, pickup_code: c.pickup_code,
+    replay: c.replay, can_replay: c.released,
+  });
+
+  function fromGdi(c) {
+    const me = person(c.parent_ref);
+    const notices = c.tracking_numbers.map((n) => D.notices.find((x) => x.tracking === n));
+    if (notices.some((n) => !n || ![n.mother.name, n.father.name].includes(me.name))) return null;
+    const first = notices[0];
+    const parents = ["mother", "father"].map((role) => ({ role, ...D.parents.find((p) => p.name === first[role].name) }));
+    const refs = parents.map((p) => p.ref);
+    const marriage = D.marriages.find((m) => m.parents.every((r) => refs.includes(r)));
+    return {
+      data: { children: notices, parents, ...(marriage ? { marriage } : {}) },
+      gaps: marriage ? [] : [{ code: "marriage_certificate", label: "Marriage certificate", kh: "សំបុត្រអាពាហ៍ពិពាហ៍" }],
+    };
+  }
+
+  function officerAction(state, c, action, body) {
+    const me = "commune:" + c.commune;
+    const tell = (status) => log(state, me, "firststeps", "Status update: " + status, `/api/requests/${c.id}/status`, 204);
+    if (action === "duplicate-check") {
+      if (c.status !== "received") fail("out_of_date");
+      const results = c.tracking_numbers.map((n) => {
+        const issued = D.certificates.concat(state.cases.flatMap((x) => x.certificates)).find((x) => x.tracking === n);
+        const earlier = state.cases.find((x) => x.order < c.order && x.tracking_numbers.includes(n)
+          && ["received", "checked", "review", "missing"].includes(x.status));
+        if (issued) return { tracking: n, outcome: "issued", commune: issued.commune };
+        if (earlier) return { tracking: n, outcome: "pending", commune: earlier.commune };
+        return { tracking: n, outcome: "clear", commune: null };
+      });
+      c.registry_check = { at: now(), results };
+      const status = results.some((r) => r.outcome === "issued") ? "duplicate"
+        : results.some((r) => r.outcome === "pending") ? "conflict" : "checked";
+      tell(status);
+      move(c, status);
+    } else if (action === "fetch") {
+      if (c.status !== "checked") fail("out_of_date");
+      log(state, me, "firststeps", "Ask FirstSteps for a consent token", `/api/requests/${c.id}/consent-token`);
+      const answer = fromGdi(c);
+      if (!answer) {
+        log(state, me, "gdi", "Request data from GDI", "/gdi/release", 404, { code: "notice_not_verified" });
+        tell("rejected");
+        move(c, "rejected");
+        return;
+      }
+      log(state, me, "gdi", "Request data from GDI", "/gdi/release");
+      c.data = answer.data;
+      c.gaps = answer.gaps;
+      c.missing_items = answer.gaps.map((g) => g.code);
+      c.released = true;
+      const status = answer.gaps.length ? "missing" : "review";
+      tell(status);
+      move(c, status);
+    } else if (action === "replay") {
+      c.replay = { at: now(), refused: true, code: "token_already_used" };
+      log(state, me, "gdi", "REPLAY of a used token", "/gdi/release", 409, { code: "token_already_used" });
+    } else if (action === "review") {
+      c.uploads.forEach((u) => { if (u.state === "to_review") u.state = body.accept ? "accepted" : "rejected"; });
+      if (body.accept) c.events.push({ code: "accepted", at: now() });
+      else { c.missing_items = c.gaps.map((g) => g.code); move(c, "missing"); }
+      tell(body.accept ? "accepted" : "missing");
+    } else if (action === "issue") {
+      if (c.status !== "review" || c.uploads.some((u) => u.state === "to_review")) fail("review_needed");
+      c.certificates = c.tracking_numbers.map((n) => ({ tracking: n, certificate_no: "SIM-BC-2026-" + random().slice(0, 4), commune: c.commune }));
+      c.pickup_code = random();
+      tell("ready");
+      move(c, "ready");
+    } else if (action === "collect") {
+      tell("collected");
+      move(c, "collected");
+    } else fail("not_found");
+  }
+
+  function handle(state, method, path, body) {
+    const parts = path.split("/").filter(Boolean);
+    if (path === "/api/config") return { communes: D.communes, demo: true, max_children: 4 };
+    if (path === "/api/demo/personas") return D.personas.map((p) => ({ ...p, name: person(p.ref).name, kh: person(p.ref).kh }));
+    if (path === "/api/camdx-log") return state.log;
+    if (path === "/api/auth/demo-login") state.parent = body.parent_ref;
+    if (path === "/api/auth/demo-login" || path === "/api/me") {
+      if (!state.parent) fail("session_expired");
+      const p = person(state.parent);
+      return { name: p.name, kh: p.kh, ref: p.ref, csrf_token: "offline" };
+    }
+    if (path === "/api/auth/logout") { state.parent = null; return null; }
+    if (path === "/commune/demo-login") state.officer = body.commune;
+    if (path === "/commune/demo-login" || path === "/commune/me") {
+      if (!state.officer) fail("session_expired");
+      return { commune: state.officer, csrf_token: "offline" };
+    }
+    if (path === "/commune/logout") { state.officer = null; return null; }
+
+    if (parts[0] === "api" && parts[1] === "requests") {
+      if (!state.parent) fail("session_expired");
+      const mine = state.cases.filter((c) => c.parent_ref === state.parent);
+      if (parts.length === 2 && method === "GET") return mine.slice().reverse().map(parentView);
+      if (parts.length === 2) {
+        if (mine.some((c) => c.commune === body.commune_id && !["withdrawn", "duplicate", "conflict", "rejected"].includes(c.status)
+          && c.tracking_numbers.some((n) => body.tracking_numbers.includes(n)))) fail("already_open");
+        const c = {
+          id: random() + random(), reference: "FS-" + random(), parent_ref: state.parent, commune: body.commune_id,
+          tracking_numbers: body.tracking_numbers, status: "received", released: false, missing_items: [], pickup_code: null,
+          created_at: now(), events: [{ code: "received", at: now() }], registry_check: null, data: null, gaps: [],
+          uploads: [], certificates: [], replay: null, order: state.cases.length,
+        };
+        state.cases.push(c);
+        log(state, "firststeps", "commune:" + c.commune, "New case", "/commune/cases", 202);
+        return parentView(c);
+      }
+      const c = mine.find((x) => x.id === parts[2]);
+      if (!c) fail("not_found");
+      if (parts[3] === "withdraw") {
+        move(c, "withdrawn");
+        log(state, "firststeps", "commune:" + c.commune, "Approval withdrawn", `/commune/cases/${c.id}/withdrawn`, 204);
+      }
+      if (parts[3] === "uploads") {
+        c.uploads.push({ item: body.get("item"), name: body.get("file").name, state: "to_review" });
+        c.missing_items = [];
+        move(c, "review", "uploaded");
+        log(state, "firststeps", "commune:" + c.commune, "Forward uploaded document", `/commune/cases/${c.id}/uploads`, 202);
+      }
+      return parentView(c);
+    }
+
+    if (parts[0] === "commune" && parts[1] === "cases") {
+      if (!state.officer) fail("session_expired");
+      const mine = state.cases.filter((c) => c.commune === state.officer);
+      if (parts.length === 2) return mine.slice().reverse().map(officerView);
+      const c = mine.find((x) => x.id === parts[2]);
+      if (!c) fail("not_found");
+      if (parts[3]) officerAction(state, c, parts[3], body);
+      return officerView(c);
+    }
+    return fail("not_found");
+  }
+
+  return {
+    async call(method, path, body) {
+      if (!D) fail("service_error");
+      const state = load();
+      const result = handle(state, method, path, body);
+      if (method !== "GET") save(state);
+      return JSON.parse(JSON.stringify(result));
+    },
+    reset() {
+      save({ parent: null, officer: null, cases: [], log: [], seq: 0 });
+    },
+  };
+})();

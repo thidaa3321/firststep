@@ -20,8 +20,12 @@ fi
 echo "== python tests"
 "$py" -m pytest -q
 
+echo "== MVP tests"
+(cd mvp && "../$py" -m pytest -q)
+
 echo "== python vulnerability scan"
 "$py" -m pip_audit -r requirements.txt
+"$py" -m pip_audit -r mvp/requirements.txt
 
 echo "== web lint, build, vulnerability scan"
 (cd web && npm run lint && NEXT_TELEMETRY_DISABLED=1 npm run build && npm audit --audit-level=high)

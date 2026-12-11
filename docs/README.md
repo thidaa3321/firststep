@@ -1,5 +1,9 @@
 # Documents
 
+> **11 Dec:** the MVP in [`../mvp/`](../mvp/README.md) replaced the design in ARCHITECTURE, DESIGN,
+> TECHNOLOGY and API (see D18 in memory/DECISIONS.md). For what is really built, read the MVP README.
+> The rules in SECURITY.md still apply.
+
 | Document | Read it for |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The parts, how they connect, where data lives |

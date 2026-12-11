@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>FirstSteps · Live demo</title>
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <header>
+    <div class="title">
+      <strong>FirstSteps<span>.</span></strong>
+      <small>One approval, one birth certificate</small>
+    </div>
+    <p class="labels">
+      <b>SIMULATED</b> CamDigiKey &amp; CamDX · <b>MOCK</b> commune &amp; GDI · <b>SYNTHETIC</b> data
+    </p>
+    <div class="buttons">
+      <a href="portal.html" target="_blank" rel="noopener">Full parent portal</a>
+      <button id="reset" type="button">Reset demo</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="pane parent">
+      <h2>1 · Parent’s phone <span>FirstSteps web app</span></h2>
+      <div class="phone"><iframe id="parent" title="Parent view"></iframe></div>
+    </section>
+    <section class="pane officer">
+      <h2>2 · Commune officer <span>Mock commune system</span></h2>
+      <div class="screen"><iframe id="officer" title="Commune officer view"></iframe></div>
+    </section>
+    <section class="pane log">
+      <h2>3 · Data exchange log <span id="logkind">Simulated CamDX · real HTTP calls · click a line</span></h2>
+      <div class="logbody">
+        <ol id="lines"><li class="none">No calls yet.</li></ol>
+        <pre id="detail" aria-live="polite">Click a line to see the masked token and reply.</pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="offline-data.js"></script>
+  <script src="mock.js"></script>
+  <script src="demo.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # How the parts talk (API contract v0.1)
 
-Status: **agreed shape, not implemented.** Only the health endpoints exist.
+Status: **replaced on 11 Dec.** The MVP endpoints are in `mvp/README.md`. Kept for reference.
 Change this file first, then the code.
 
 ## Services

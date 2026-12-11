@@ -3,7 +3,7 @@
 ## Waiting on the team lead
 
 - [ ] Try the MVP (`cd mvp && ../.venv/Scripts/python run.py`) and say what to change.
-- [ ] Commit and push `mvp/` so the team can get it (not committed on 11 Dec).
+- [ ] `mvp/` is pushed on branch `mvp` (11 Dec). Merge it into `main`?
 
 ## Next, in order (submit Sun 11:45)
 

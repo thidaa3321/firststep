@@ -112,6 +112,7 @@ Format: **Symptom** / **Real cause** / **Fix**
 - **Symptom:** `ImportError: DLL load failed while importing _util_cy: An Application Control policy has blocked this file.`
 - **Real cause:** Windows on the lead's laptop blocked a compiled file inside SQLAlchemy.
 - **Fix:** the MVP uses Python's built-in `sqlite3` instead (D19). After adding any package, run the tests on the demo laptop.
+- **Also:** `bash scripts/check.sh` stops on this laptop at the old `tests/test_mock_databases.py`.
 
 ## Scripts
 

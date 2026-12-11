@@ -1,0 +1,63 @@
+/* Shared wording: [English, Khmer]. */
+const STATUS = {
+  received: ["Received", "បានទទួល"],
+  checked: ["Checked", "បានពិនិត្យ"],
+  review: ["In review", "កំពុងពិនិត្យ"],
+  missing: ["Action needed", "ត្រូវបំពេញបន្ថែម"],
+  ready: ["Ready for collection", "អាចមកទទួលបាន"],
+  collected: ["Collected", "បានទទួលរួច"],
+  withdrawn: ["Withdrawn", "បានដកសំណើ"],
+  duplicate: ["Already issued", "បានចេញរួចហើយ"],
+  conflict: ["Already requested", "មានសំណើរួចហើយ"],
+  rejected: ["Not verified", "មិនអាចផ្ទៀងផ្ទាត់"],
+};
+
+const EVENTS = {
+  received: ["Approval recorded and request received", "បានកត់ត្រាការយល់ព្រម និងទទួលសំណើ"],
+  checked: ["Commune completed the duplicate check", "ឃុំ ឬសង្កាត់បានពិនិត្យសំណើស្ទួន"],
+  review: ["GDI released the approved data to the commune", "GDI បានផ្តល់ទិន្នន័យដែលបានអនុញ្ញាតទៅឃុំ ឬសង្កាត់"],
+  missing: ["Additional document requested", "សូមផ្តល់ឯកសារបន្ថែម"],
+  uploaded: ["Document sent to the officer", "បានដាក់ឯកសារឱ្យមន្ត្រីពិនិត្យ"],
+  accepted: ["Officer accepted your document", "មន្ត្រីបានទទួលយកឯកសាររបស់អ្នក"],
+  ready: ["Certificate issued for each child", "បានចេញសំបុត្រកំណើតសម្រាប់កូនម្នាក់ៗ"],
+  collected: ["Collection confirmed by the commune", "ឃុំ ឬសង្កាត់បានបញ្ជាក់ការប្រគល់"],
+  withdrawn: ["Parent withdrew approval", "ឪពុកម្តាយបានដកការយល់ព្រម"],
+  duplicate: ["Request closed. A certificate was already issued", "បានបិទសំណើ។ សំបុត្រកំណើតត្រូវបានចេញរួចហើយ"],
+  conflict: ["Request closed because an earlier application is active", "បានបិទសំណើ ព្រោះមានសំណើមុនកំពុងដំណើរការ"],
+  rejected: ["Request closed. We could not verify the birth notice for this parent", "បានបិទសំណើ។ មិនអាចផ្ទៀងផ្ទាត់លិខិតជូនដំណឹងកំណើតសម្រាប់ឪពុកម្តាយនេះបានទេ"],
+};
+
+const ERRORS = {
+  service_error: ["The service is unavailable. Please try again.", "សេវាមិនអាចប្រើបាន។ សូមព្យាយាមម្តងទៀត។"],
+  session_expired: ["Your session has expired. Sign in again.", "សូមចូលប្រើម្តងទៀត។"],
+  pin_invalid: ["Enter the sample PIN shown above.", "សូមបញ្ចូលលេខ PIN គំរូដែលបានបង្ហាញ។"],
+  login_failed: ["Sign-in failed.", "ការចូលប្រើបរាជ័យ។"],
+  already_open: ["There is already a request for this notice. Open it in My requests.", "មានសំណើសម្រាប់លេខនេះរួចហើយ។ សូមបើកសំណើរបស់ខ្ញុំ។"],
+  invalid_request: ["Check the tracking numbers. They look like BN-260201, one per child.", "សូមពិនិត្យលេខតាមដាន។ កូនម្នាក់ត្រូវមានលេខដាច់ដោយឡែក។"],
+  bad_file: ["Choose a PDF, JPG or PNG up to 5 MB.", "សូមជ្រើសរើសឯកសារ PDF, JPG ឬ PNG ដែលមានទំហំរហូតដល់ ៥ MB។"],
+  out_of_date: ["The case has changed. Check its latest status.", "សំណើបានផ្លាស់ប្តូរ។ សូមពិនិត្យស្ថានភាពថ្មី។"],
+  forbidden: ["Your account cannot perform this action.", "គណនីរបស់អ្នកមិនមានសិទ្ធិធ្វើសកម្មភាពនេះទេ។"],
+  not_found: ["That request could not be found.", "រកមិនឃើញសំណើនេះទេ។"],
+  withdrawn: ["The parent withdrew this approval. No data can be requested.", "ឪពុកម្តាយបានដកការយល់ព្រម។"],
+  already_released: ["The data for this case was already released once.", "ទិន្នន័យសម្រាប់សំណើនេះបានផ្តល់រួចហើយ។"],
+  release_in_progress: ["The commune is retrieving data now, so this cannot be withdrawn.", "ឃុំកំពុងទទួលទិន្នន័យ មិនអាចដកបានទេ។"],
+  review_needed: ["Review the requested document first.", "សូមពិនិត្យឯកសារជាមុនសិន។"],
+  already_issued: ["A certificate already exists for this child.", "សំបុត្រកំណើតមានរួចហើយ។"],
+  exchange_unavailable: ["The data exchange did not respond. Try again.", "ការផ្លាស់ប្តូរទិន្នន័យមិនឆ្លើយតប។"],
+  reply_invalid: ["GDI's reply failed its signature check and was discarded.", "ចម្លើយពី GDI មិនត្រឹមត្រូវ ហើយត្រូវបានបោះចោល។"],
+  token_already_used: ["Token already used.", "សិទ្ធិនេះបានប្រើរួចហើយ។"],
+  token_expired: ["Token expired.", "សិទ្ធិនេះផុតកំណត់។"],
+  token_invalid: ["Token signature is not valid.", "ហត្ថលេខាមិនត្រឹមត្រូវ។"],
+};
+
+const SHARED_FIELDS = [
+  ["Hospital birth notice for each child", "លិខិតជូនដំណឹងកំណើតពីមន្ទីរពេទ្យ"],
+  ["Parent identity and relationship to the child", "អត្តសញ្ញាណឪពុកម្តាយ និងទំនាក់ទំនងជាមួយកូន"],
+  ["Parents' marriage record", "ព័ត៌មានអាពាហ៍ពិពាហ៍របស់ឪពុកម្តាយ"],
+];
+
+const MISSING_ITEMS = {
+  marriage_certificate: ["Marriage certificate", "សំបុត្រអាពាហ៍ពិពាហ៍"],
+};
+
+const SAMPLE_PIN = "246810";

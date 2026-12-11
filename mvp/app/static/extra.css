@@ -1,0 +1,80 @@
+/* Additions on top of the prototype's stylesheet. */
+.sim-tag { display: inline-block; font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; background: #fff4d6; color: #6b5310; border: 1px solid #ecd28a; border-radius: 20px; padding: 3px 10px; }
+.identity-card .sim-tag { margin-bottom: 10px; }
+.qr-frame img { display: block; margin: 0 auto; }
+.qr-offline { width: 165px; height: 165px; display: grid; place-items: center; margin: 0 auto; color: #183d30; }
+.personas { display: grid; gap: 8px; }
+.persona { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; text-align: left; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.persona:hover { border-color: var(--green); background: var(--mint); }
+.persona .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--mint); display: grid; place-items: center; font-weight: 700; }
+.pinpad { display: grid; gap: 10px; margin: 10px 0; }
+.pinpad .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pinpad .key { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 8px; font-size: 1.15rem; }
+.pinpad .key:hover { background: var(--mint); }
+.pinpad .primary { justify-content: center; }
+.pickup { background: var(--green); color: #fff; border-radius: 14px; padding: 16px; text-align: center; margin-bottom: 16px; }
+.pickup output { display: block; font-size: 2.2rem; font-weight: 700; letter-spacing: .2em; margin: 6px 0; }
+.pickup small { color: #d8efe2; }
+.actionbox.needed { border: 2px solid #d98c1f; background: #fff8ea; margin-bottom: 16px; }
+.actionbox.next { border: 2px solid var(--green); margin-bottom: 16px; }
+.actionbox.refused { border: 2px solid #c0392b; background: #fdeeec; margin-bottom: 16px; }
+.case-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.badge.rejected { background: #fdeeec; color: #a02d22; }
+.panel.record { margin-bottom: 16px; }
+.record .block { border-top: 1px solid var(--border); padding: 10px 0; }
+.record .block h3, .registry-box h3 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.record .block.gap { background: #fff8ea; padding: 10px; border-radius: 8px; }
+.fields { display: grid; grid-template-columns: minmax(90px, 140px) 1fr; gap: 3px 12px; margin-top: 6px; font-size: .9rem; }
+.fields dt { color: var(--muted); }
+.fields dd { margin: 0; }
+.source { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; border-radius: 20px; padding: 2px 9px; border: 1px solid; }
+.source.notice { color: #1c5d99; background: #e8f2fc; border-color: #b4d3f0; }
+.source.gdi { color: #4b3a99; background: #eeeafc; border-color: #cbc0f2; }
+.source.upload { color: #8a5300; background: #fff0d6; border-color: #efce8f; }
+.source.commune { color: #176448; background: #e2f1e6; border-color: #b3d9bf; }
+.demo-box.replay { margin-top: 16px; padding: 14px; }
+.refused-line { background: #fdeeec; color: #a02d22; border-radius: 8px; padding: 8px 12px; font-weight: 650; }
+a.switcher { text-decoration: none; color: inherit; }
+.office-select .field { margin: 0 0 14px; }
+
+.case-grid { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 760px) { .case-grid { grid-template-columns: minmax(250px, 2fr) minmax(0, 3fr); } }
+.panel.certificates { margin-bottom: 16px; padding: 14px 16px; }
+.certificates p { margin: 6px 0 0; }
+.demo-box.replay { margin: 0 0 16px; }
+
+/* Inside the demo split screen there is less room. */
+.embedded .content { padding-top: 12px; padding-bottom: 20px; }
+.embedded h1 { font-size: 1.5rem; margin-bottom: 10px; }
+.embedded .topbar { height: 48px; min-height: 48px; }
+.embedded .hero-art { opacity: .35; }
+.embedded footer { display: none; }
+.embedded .signin-hero { display: none; }
+.embedded .signin-wrap { padding-top: 10px; }
+.embedded .signin-top { margin-bottom: 10px; }
+.embedded .identity-card { padding-top: 14px; }
+.embedded .identity-card h2 { margin: 0 0 8px; }
+.embedded .identity-card p { margin: 6px 0; }
+.embedded .qr-frame { padding: 6px; margin: 6px auto; }
+.embedded .qr-frame img { width: 112px; height: 112px; }
+.embedded .persona { padding: 7px 10px; }
+.embedded .pinpad .key { padding: 5px; }
+
+/* The officer pane has no side menu: the data needs the width. */
+.embedded.officer-view .shell { display: block; }
+.embedded.officer-view .sidebar, .embedded.officer-view .hamb { display: none; }
+.embedded.officer-view .content { max-width: none; padding-left: 18px; padding-right: 18px; }
+.embedded.officer-view .office-select { all: unset; display: block; position: absolute; top: 4px; right: 190px; z-index: 5; }
+.embedded.officer-view .office-select .field { margin: 0; display: flex; gap: 8px; align-items: center; font-size: .8rem; }
+.embedded.officer-view .office-select select { padding-top: 4px; padding-bottom: 4px; margin: 0; min-height: 0; }
+.embedded.officer-view .back { margin-bottom: 6px; }
+.embedded.officer-view .eyeline { display: none; }
+
+/* Fixes over the prototype's list and label styles. */
+.fields dt, .fields dd { margin: 0; padding: 0; line-height: 1.55; font-size: .9rem; }
+.fields { row-gap: 2px; align-items: baseline; }
+.replay h3 { display: flex; gap: 8px; align-items: center; }
+.embedded.officer-view .office-select { top: 8px; right: 230px; }
+.embedded.officer-view .office-select .field { display: flex; flex-direction: row; white-space: nowrap; }
+.embedded.officer-view .office-select select { width: auto; }
+.pinpad .pin-input { width: 100%; border: 1px solid #b9cbc0; border-radius: 10px; background: #fff; padding: 8px; text-align: center; letter-spacing: .5em; font-size: 1.2rem; }

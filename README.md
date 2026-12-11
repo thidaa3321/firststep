@@ -2,7 +2,11 @@
 
 One approval, one birth certificate. CamDX Hackathon 2026.
 
-## Run it
+**The working MVP is in [`mvp/`](mvp/README.md).** Start there.
+
+The rest of this page describes the older skeleton, which is no longer used.
+
+## Run the old skeleton
 
 Needs Docker, Python and Node. Use Git Bash on Windows.
 

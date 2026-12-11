@@ -1,0 +1,393 @@
+"""End-to-end tests against a real running server, including the bad cases."""
+import json
+import os
+import socket
+import threading
+import time
+
+import httpx
+import pytest
+
+
+def _free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+PORT = _free_port()
+BASE = f"http://127.0.0.1:{PORT}"
+os.environ["FIRSTSTEPS_BASE_URL"] = BASE
+
+import uvicorn  # noqa: E402
+
+from app import camdx, config, signing  # noqa: E402
+from app.main import app  # noqa: E402
+
+PDF = b"%PDF-1.4\n% sample marriage certificate\n"
+APP = {"x-requested-with": "firststeps"}
+
+
+@pytest.fixture(scope="session", autouse=True)
+def server():
+    instance = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=PORT, log_level="warning"))
+    thread = threading.Thread(target=instance.run, daemon=True)
+    thread.start()
+    for _ in range(100):
+        if instance.started:
+            break
+        time.sleep(0.05)
+    yield
+    instance.should_exit = True
+    thread.join(timeout=5)
+
+
+@pytest.fixture(autouse=True)
+def fresh():
+    assert httpx.post(f"{BASE}/api/demo/reset", headers=APP).status_code == 204
+
+
+class User:
+    """A browser: keeps the cookie and CSRF token. (httpx will not send Secure cookies over http.)"""
+
+    def __init__(self, login_path, body):
+        response = httpx.post(BASE + login_path, json=body, headers=APP)
+        assert response.status_code == 200, response.text
+        name, value = response.headers["set-cookie"].split(";")[0].split("=", 1)
+        self.set_cookie = response.headers["set-cookie"].lower()
+        self.headers = {"cookie": f"{name}={value}", "x-csrf-token": response.json()["csrf_token"]}
+
+    def get(self, path):
+        return httpx.get(BASE + path, headers=self.headers, timeout=20)
+
+    def post(self, path, **kwargs):
+        return httpx.post(BASE + path, headers=self.headers, timeout=20, **kwargs)
+
+
+def parent(ref):
+    return User("/api/auth/demo-login", {"parent_ref": ref})
+
+
+def officer(commune="tonle-bassac"):
+    return User("/commune/demo-login", {"commune": commune})
+
+
+DARA, SOPHEA, MALY = "KH-SIM-0001", "KH-SIM-0003", "KH-SIM-0005"
+
+
+def new_request(user, tracking, commune="tonle-bassac"):
+    response = user.post("/api/requests", json={
+        "tracking_numbers": tracking, "commune_id": commune, "approved": True})
+    assert response.status_code == 201, response.text
+    return response.json()["id"]
+
+
+def checked(user, clerk, tracking):
+    request_id = new_request(user, tracking)
+    result = clerk.post(f"/commune/cases/{request_id}/duplicate-check")
+    assert result.status_code == 200, result.text
+    assert result.json()["status"] == "checked"
+    return request_id
+
+
+def status_of(user, request_id):
+    return user.get(f"/api/requests/{request_id}").json()
+
+
+# ------------------------------------------------------------- demo stories
+
+def test_complete_family_gets_certificate():
+    mum, clerk = parent(MALY), officer()
+    rid = checked(mum, clerk, ["BN-260301"])
+    case = clerk.post(f"/commune/cases/{rid}/fetch").json()
+    assert case["status"] == "review" and case["gaps"] == []
+    assert case["data"]["children"][0]["child_name"] == "Kim Bopha"
+    assert case["data"]["marriage"]["certificate_no"] == "SIM-M-2022-0118"
+    assert clerk.post(f"/commune/cases/{rid}/issue").json()["status"] == "ready"
+    seen = status_of(mum, rid)
+    assert seen["status"] == "ready" and len(seen["pickup_code"]) == 6
+    assert clerk.post(f"/commune/cases/{rid}/collect").json()["status"] == "collected"
+    assert [e["code"] for e in status_of(mum, rid)["events"]] == [
+        "received", "checked", "review", "ready", "collected"]
+
+
+def test_twins_with_missing_marriage_certificate():
+    dad, clerk = parent(DARA), officer()
+    rid = checked(dad, clerk, ["BN-260201", "BN-260202"])
+    case = clerk.post(f"/commune/cases/{rid}/fetch").json()
+    assert case["status"] == "missing"
+    assert [g["code"] for g in case["gaps"]] == ["marriage_certificate"]
+    assert len(case["data"]["children"]) == 2
+    assert status_of(dad, rid)["missing_items"] == ["marriage_certificate"]
+    # Cannot issue before the document arrives and is reviewed.
+    assert clerk.post(f"/commune/cases/{rid}/issue").status_code == 409
+    sent = dad.post(f"/api/requests/{rid}/uploads", data={"item": "marriage_certificate"},
+                    files={"file": ("cert.pdf", PDF, "application/pdf")})
+    assert sent.status_code == 200, sent.text
+    assert sent.json()["status"] == "review"
+    assert clerk.post(f"/commune/cases/{rid}/issue").status_code == 409
+    assert clerk.post(f"/commune/cases/{rid}/review", json={"accept": True}).status_code == 200
+    document = clerk.get(f"/commune/cases/{rid}/uploads/0")
+    assert document.content == PDF and "attachment" in document.headers["content-disposition"]
+    issued = clerk.post(f"/commune/cases/{rid}/issue").json()
+    assert issued["status"] == "ready" and len(issued["certificates"]) == 2
+
+
+def test_officer_can_send_a_document_back():
+    dad, clerk = parent(DARA), officer()
+    rid = checked(dad, clerk, ["BN-260201"])
+    clerk.post(f"/commune/cases/{rid}/fetch")
+    upload = {"data": {"item": "marriage_certificate"},
+              "files": {"file": ("a.pdf", PDF, "application/pdf")}}
+    assert dad.post(f"/api/requests/{rid}/uploads", **upload).status_code == 200
+    assert clerk.post(f"/commune/cases/{rid}/review", json={"accept": False}).status_code == 200
+    assert status_of(dad, rid)["status"] == "missing"
+    assert dad.post(f"/api/requests/{rid}/uploads", **upload).status_code == 200
+    assert clerk.post(f"/commune/cases/{rid}/review", json={"accept": True}).status_code == 200
+    assert clerk.post(f"/commune/cases/{rid}/issue").status_code == 200
+
+
+def test_already_certified_child_is_caught():
+    mum, clerk = parent(SOPHEA), officer()
+    rid = new_request(mum, ["BN-260101"])
+    case = clerk.post(f"/commune/cases/{rid}/duplicate-check").json()
+    assert case["status"] == "duplicate"
+    assert case["registry_check"]["results"][0] == {
+        "tracking": "BN-260101", "outcome": "issued", "commune": "bkk3"}
+    assert status_of(mum, rid)["status"] == "duplicate"
+    assert clerk.post(f"/commune/cases/{rid}/fetch").status_code == 409
+
+
+def test_same_child_requested_at_two_communes():
+    mum = parent(MALY)
+    new_request(mum, ["BN-260301"], "bkk1")
+    second = new_request(mum, ["BN-260301"], "bkk2")
+    result = officer("bkk2").post(f"/commune/cases/{second}/duplicate-check").json()
+    assert result["status"] == "conflict"
+
+
+@pytest.mark.parametrize("number", ["BN-260401", "BN-999999"])
+def test_not_your_child_and_unknown_number_look_the_same(number):
+    mum, clerk = parent(MALY), officer()
+    rid = checked(mum, clerk, [number])
+    case = clerk.post(f"/commune/cases/{rid}/fetch").json()
+    assert case["status"] == "rejected" and case["data"] is None
+    seen = status_of(mum, rid)
+    assert seen["status"] == "rejected" and seen["released"] is False
+    last = camdx.log_entries()
+    refusal = [e for e in last if e["path"] == "/gdi/release"][-1]
+    assert refusal["status"] == 404 and refusal["received"] == {"code": "notice_not_verified"}
+
+
+def test_one_foreign_child_blocks_the_whole_release():
+    mum, clerk = parent(MALY), officer()
+    rid = checked(mum, clerk, ["BN-260301", "BN-260401"])
+    case = clerk.post(f"/commune/cases/{rid}/fetch").json()
+    assert case["status"] == "rejected" and case["data"] is None
+
+
+# ------------------------------------------------------------- token security
+
+def get_token(rid, commune="tonle-bassac"):
+    response = camdx.call(f"commune:{commune}", "firststeps", "POST",
+                          f"/api/requests/{rid}/consent-token", label="test", json={})
+    assert response.status_code == 200, response.text
+    return response.json()["consent_token"]
+
+
+def release(rid, token, commune="tonle-bassac"):
+    return camdx.call(f"commune:{commune}", "gdi", "POST", "/gdi/release", label="test",
+                      json={"request_id": rid, "consent_token": token})
+
+
+def test_replayed_token_is_refused():
+    mum, clerk = parent(MALY), officer()
+    rid = checked(mum, clerk, ["BN-260301"])
+    clerk.post(f"/commune/cases/{rid}/fetch")
+    case = clerk.post(f"/commune/cases/{rid}/replay").json()
+    assert case["replay"] == {"at": case["replay"]["at"], "refused": True,
+                              "code": "token_already_used"}
+    assert camdx.log_entries()[-1]["ok"] is False
+    # And FirstSteps will not issue another token for released data.
+    again = camdx.call("commune:tonle-bassac", "firststeps", "POST",
+                       f"/api/requests/{rid}/consent-token", label="test", json={})
+    assert again.status_code == 409
+
+
+def test_token_cannot_be_changed():
+    rid = checked(parent(MALY), officer(), ["BN-260301"])
+    head, body, signature = get_token(rid).split(".")
+    import base64
+    claims = json.loads(base64.urlsafe_b64decode(body + "=="))
+    claims["trk"] = ["BN-260401"]  # the commune tries to add someone else's child
+    forged = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
+    assert release(rid, f"{head}.{forged}.{signature}").json() == {"code": "token_invalid"}
+
+
+def test_token_signed_by_the_wrong_key_or_unsigned_is_refused():
+    rid = checked(parent(MALY), officer(), ["BN-260301"])
+    import jwt
+    claims = jwt.decode(get_token(rid), options={"verify_signature": False})
+    wrong_key = signing.sign(claims, signing.load_key("gdi_private.pem"))
+    assert release(rid, wrong_key).status_code == 401
+    unsigned = jwt.encode(claims, None, algorithm="none")
+    assert release(rid, unsigned).status_code == 401
+
+
+def test_expired_token_is_refused():
+    rid = checked(parent(MALY), officer(), ["BN-260301"])
+    import jwt
+    claims = jwt.decode(get_token(rid), options={"verify_signature": False})
+    claims.update(iat=claims["iat"] - 900, exp=claims["exp"] - 900)
+    old = signing.sign(claims, signing.load_key("firststeps_private.pem"))
+    assert release(rid, old).json() == {"code": "token_expired"}
+
+
+def test_token_only_works_for_its_own_commune_and_request():
+    rid = checked(parent(MALY), officer(), ["BN-260301"])
+    token = get_token(rid)
+    assert release(rid, token, "bkk1").json() == {"code": "wrong_caller"}
+    assert release("0" * 32, token).json() == {"code": "request_mismatch"}
+
+
+def test_other_commune_cannot_get_a_token():
+    rid = checked(parent(MALY), officer(), ["BN-260301"])
+    response = camdx.call("commune:bkk1", "firststeps", "POST",
+                          f"/api/requests/{rid}/consent-token", label="test", json={})
+    assert response.status_code == 404
+
+
+def test_no_token_before_duplicate_check_or_after_withdrawal():
+    mum, clerk = parent(MALY), officer()
+    rid = new_request(mum, ["BN-260301"])
+    path = f"/api/requests/{rid}/consent-token"
+    early = camdx.call("commune:tonle-bassac", "firststeps", "POST", path, label="test", json={})
+    assert early.status_code == 409
+    assert mum.post(f"/api/requests/{rid}/withdraw").json()["status"] == "withdrawn"
+    late = camdx.call("commune:tonle-bassac", "firststeps", "POST", path, label="test", json={})
+    assert late.json() == {"code": "withdrawn"}
+    assert clerk.get(f"/commune/cases/{rid}").json()["status"] == "withdrawn"
+
+
+def test_cannot_withdraw_after_release():
+    mum, clerk = parent(MALY), officer()
+    rid = checked(mum, clerk, ["BN-260301"])
+    clerk.post(f"/commune/cases/{rid}/fetch")
+    assert mum.post(f"/api/requests/{rid}/withdraw").status_code == 409
+
+
+# ------------------------------------------------------------- access control
+
+@pytest.mark.parametrize("path,body", [
+    ("/gdi/release", {"request_id": "a", "consent_token": "b"}),
+    ("/commune/cases", {"request_id": "a", "reference": "x", "tracking_numbers": [], "commune": "bkk1"}),
+    ("/api/requests/abc/consent-token", {}),
+    ("/api/requests/abc/status", {"status": "ready"}),
+    ("/commune/cases/abc/withdrawn", {}),
+])
+def test_browser_cannot_pretend_to_be_an_institution(path, body):
+    response = httpx.post(BASE + path, json=body,
+                          headers={"x-road-client": "commune:tonle-bassac", "x-camdx-proof": "no"})
+    assert response.status_code == 403, response.text
+
+
+def test_parent_sees_only_their_own_requests():
+    rid = new_request(parent(MALY), ["BN-260301"])
+    stranger = parent(DARA)
+    assert stranger.get(f"/api/requests/{rid}").status_code == 404
+    assert stranger.get("/api/requests").json() == []
+    assert stranger.post(f"/api/requests/{rid}/withdraw").status_code == 404
+
+
+def test_officer_sees_only_their_commune():
+    rid = new_request(parent(MALY), ["BN-260301"])
+    other = officer("bkk1")
+    assert other.get("/commune/cases").json() == []
+    assert other.get(f"/commune/cases/{rid}").status_code == 404
+
+
+def test_no_session_no_data():
+    assert httpx.get(f"{BASE}/api/requests").status_code == 401
+    assert httpx.get(f"{BASE}/commune/cases").status_code == 401
+
+
+def test_writes_need_the_csrf_token():
+    mum = parent(MALY)
+    del mum.headers["x-csrf-token"]
+    response = mum.post("/api/requests", json={
+        "tracking_numbers": ["BN-260301"], "commune_id": "tonle-bassac", "approved": True})
+    assert response.status_code == 403
+
+
+def test_session_cookie_is_locked_down():
+    cookie = parent(MALY).set_cookie
+    assert "httponly" in cookie and "secure" in cookie and "samesite=strict" in cookie
+
+
+def test_parent_never_receives_family_data():
+    dad, clerk = parent(DARA), officer()
+    rid = checked(dad, clerk, ["BN-260201"])
+    clerk.post(f"/commune/cases/{rid}/fetch")
+    shown = dad.get("/api/requests").text
+    for secret in ("Sok Sophanna", "SIM-110000001", "SIM-110000002", "Nuon Pisey"):
+        assert secret not in shown
+
+
+def test_exchange_log_holds_no_family_data():
+    dad, clerk = parent(DARA), officer()
+    rid = checked(dad, clerk, ["BN-260201", "BN-260202"])
+    clerk.post(f"/commune/cases/{rid}/fetch")
+    text = json.dumps(httpx.get(f"{BASE}/api/camdx-log").json())
+    for secret in ("BN-260201", "KH-SIM-0001", "Sok Sophanna", "SIM-110000001", "Nuon Pisey"):
+        assert secret not in text
+    assert "/gdi/release" in text
+
+
+# ------------------------------------------------------------- input checks
+
+@pytest.mark.parametrize("body", [
+    {"tracking_numbers": [], "commune_id": "bkk1", "approved": True},
+    {"tracking_numbers": ["BN-260301"] * 2, "commune_id": "bkk1", "approved": True},
+    {"tracking_numbers": [f"BN-26030{i}" for i in range(5)], "commune_id": "bkk1", "approved": True},
+    {"tracking_numbers": ["<script>"], "commune_id": "bkk1", "approved": True},
+    {"tracking_numbers": ["BN-260301"], "commune_id": "nowhere", "approved": True},
+    {"tracking_numbers": ["BN-260301"], "commune_id": "bkk1", "approved": False},
+    {"tracking_numbers": ["BN-260301"], "commune_id": "bkk1", "approved": True, "extra": 1},
+])
+def test_bad_requests_are_rejected(body):
+    assert parent(MALY).post("/api/requests", json=body).status_code == 422
+
+
+def test_same_child_cannot_be_requested_twice_at_one_commune():
+    mum = parent(MALY)
+    new_request(mum, ["BN-260301"])
+    response = mum.post("/api/requests", json={
+        "tracking_numbers": ["BN-260301"], "commune_id": "tonle-bassac", "approved": True})
+    assert response.json() == {"code": "already_open"}
+
+
+@pytest.mark.parametrize("content", [b"", b"MZ not a pdf", b"%PDF-" + b"0" * (5 * 1024 * 1024)])
+def test_bad_uploads_are_rejected(content):
+    dad, clerk = parent(DARA), officer()
+    rid = checked(dad, clerk, ["BN-260201"])
+    clerk.post(f"/commune/cases/{rid}/fetch")
+    response = dad.post(f"/api/requests/{rid}/uploads", data={"item": "marriage_certificate"},
+                        files={"file": ("x.pdf", content, "application/pdf")})
+    assert response.status_code in (413, 422)
+    assert status_of(dad, rid)["status"] == "missing"
+
+
+def test_security_headers():
+    response = httpx.get(f"{BASE}/health")
+    assert "frame-ancestors 'self'" in response.headers["content-security-policy"]
+    assert response.headers["x-content-type-options"] == "nosniff"
+
+
+def test_foreign_host_name_is_refused():
+    assert httpx.get(f"{BASE}/health", headers={"host": "evil.example"}).status_code == 400
+
+
+def test_demo_runs_three_times_in_a_row():
+    for _ in range(3):
+        assert httpx.post(f"{BASE}/api/demo/reset", headers=APP).status_code == 204
+        test_twins_with_missing_marriage_certificate()

@@ -47,8 +47,8 @@ FirstSteps ── simulated CamDX (real HTTP) ──> Commune mock ──> MOI r
                                                                       + team mock data for its gaps
 ```
 
-Flow: parent enters tracking number(s) and approves → commune checks no
-certificate exists (MOI civil records) → commune gets a 5-minute token from FirstSteps →
+Flow: parent enters tracking number(s) and approves → commune accepts the request (its own
+duplicate checks are its business, not simulated) → commune gets a 5-minute token from FirstSteps →
 MOI release point verifies the token and parent-child match → returns approved fields and gaps → parent
 uploads only missing items → officer issues → parent collects.
 

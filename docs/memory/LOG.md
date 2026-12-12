@@ -135,3 +135,5 @@
   when no residence. Consent field `parent:Residence.area_id` replaces `parent:Person.ext_address`.
 - MOI logs one local line "Team mock data (local file)" under the release: field names and counts only.
 - Ran: 68 flow tests + 3 live pass; offline replay ok; live run: Visal's address from sandbox.
+- 13 Dec: duplicate check dropped (D30); commune "accept request" in its place. 5 duplicate tests
+  removed; schema regenerated; offline replay ok.

@@ -4,6 +4,15 @@
 
 - [ ] Try the MVP (`cd mvp && ../.venv/Scripts/python run.py`) and say what to change.
 
+## Morning of 13 Dec (submit 11:45-12:00)
+
+1. Test the "accept request" change (D30), then push it. It is NOT pushed: code is only on the laptop.
+2. Decide: fill the README row "Other work during the event" (draft rows given in chat 13 Dec) or not.
+3. Khmer check (Sophanit): "Accepted by commune" ឃុំ ឬសង្កាត់បានទទួលយក; timeline
+   ឃុំ ឬសង្កាត់បានទទួលយកសំណើរបស់អ្នក; officer "Accept request" ទទួលយកសំណើ; plus N12 strings.
+4. Optional: mock log line "Birth notices" → "Babies' birth notices (mock data)" (asked, not decided).
+5. Rehearse the 3-minute run; record the backup video.
+
 ## Next, in order (submit Sun 11:45)
 
 | # | Task | Owner |
@@ -31,11 +40,7 @@ Not built (decided to skip): rate limits, commune kill switch, HTTPS, officer pa
 
 ## Open, not blocking the MVP
 
-- **Privacy gap (decide):** the commune's duplicate check runs before MOI checks that the child is
-  the parent's. So a stranger who enters another family's number sees "Already issued" or
-  "Already requested", not "Not verified". That tells them the number is real, which breaks the
-  rule "same message for not found and not your child". Possible fix: show the parent a neutral
-  status for duplicate/conflict, or let MOI check ownership first.
+- ~~Privacy gap~~: gone with D30 (no simulated duplicate check before MOI's parent check).
 
 - Real MOI: does it hold both parents on a birth notice, nationality and address?
 - Sandbox has one unregistered family, so the full demo path works once per reset.

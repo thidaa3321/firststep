@@ -210,3 +210,12 @@
 - **Would change if:** MOI publishes its own field codes or a release API.
 - **Update 13 Dec:** address is organiser data now (MOI residence + MOP area code list), field
   `parent:Residence.area_id`. MOI reads MOP through the CamDX sandbox: a cross-ministry exchange.
+
+## D30. Commune "accept request" replaces our simulated duplicate check (13 Dec)
+- **Picked:** commune mock step `POST /commune/cases/{id}/accept` → status `acknowledged`
+  ("The commune office accepted your request"). Token only after it. No MOI read at that step.
+- **Rejected:** simulating the commune's duplicate check.
+- **Why:** team lead: it is the commune's internal workflow; we do not know how they check or what
+  they need, so simulating it adds a feature to their system. If asked: "that is the commune's job".
+  Side effect: a stranger always reaches MOI's parent check, so the "Already issued" leak is gone.
+- FirstSteps still accepts `duplicate` / `conflict` if a commune reports them.

@@ -114,3 +114,6 @@
 - Team lead feedback: refused-request text now "Please use the correct tracking number from your
   child's birth notice"; no "Simulated push" tag on the banner; a closed request's timeline shows
   only the closing line; "Bring your identification" removed from the pickup box.
+- Team lead: status "Received" renamed "Submitted"; first timeline line "...request submitted".
+  Sign-in card shows the name only. Branches: GitHub has only `main` (mvp deleted); local
+  `setup-memory` kept at the team lead's request.

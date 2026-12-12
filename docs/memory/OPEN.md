@@ -19,7 +19,7 @@
 | N9 | Re-render `mvp/docs/data-flow.png`: it still shows GDI and invented data | Thida |
 | N10 | Deck slide on interoperability and DPI (criterion C1.4, 10%) | Thida |
 | N11 | Khmer check now includes new strings: MOI = ក្រសួងមហាផ្ទៃ, "added by team" note, persona stories | Sophanit |
-| N12 | Click through the new 3-minute run in Edge (`mvp/docs/DEMO-SCRIPT.md`); Khmer check of the push texts and **Fix number** | Thida, Sophanit |
+| N12 | Click through the new 3-minute run in Edge (`mvp/docs/DEMO-SCRIPT.md`); Khmer check of the push texts, **Fix number**, "Submitted" (បានដាក់ស្នើ) and "Please use the correct tracking number" | Thida, Sophanit |
 
 Not built (decided to skip): rate limits, commune kill switch, HTTPS, officer passwords.
 

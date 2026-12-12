@@ -1,6 +1,6 @@
 /* Shared wording: [English, Khmer]. */
 const STATUS = {
-  received: ["Received", "បានទទួល"],
+  received: ["Submitted", "បានដាក់ស្នើ"],
   checked: ["Checked", "បានពិនិត្យ"],
   review: ["In review", "កំពុងពិនិត្យ"],
   missing: ["Action needed", "ត្រូវបំពេញបន្ថែម"],
@@ -13,7 +13,7 @@ const STATUS = {
 };
 
 const EVENTS = {
-  received: ["Approval recorded and request received", "បានកត់ត្រាការយល់ព្រម និងទទួលសំណើ"],
+  received: ["Approval recorded and request submitted", "បានកត់ត្រាការយល់ព្រម និងដាក់ស្នើសំណើ"],
   checked: ["Commune completed the duplicate check", "ឃុំ ឬសង្កាត់បានពិនិត្យសំណើស្ទួន"],
   review: ["MOI released the approved data to the commune", "MOI បានផ្តល់ទិន្នន័យដែលបានអនុញ្ញាតទៅឃុំ ឬសង្កាត់"],
   missing: ["More information or a document requested", "សូមផ្តល់ព័ត៌មាន ឬឯកសារបន្ថែម"],

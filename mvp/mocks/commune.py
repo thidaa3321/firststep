@@ -1,8 +1,8 @@
 """MOCK of a commune civil registration office.
 
 Holds only MoI's PUBLIC key, so it can check MoI's replies but cannot create a
-consent token or a MoI reply. The duplicate check reads MoI birth records from the
-organisers' CamDX sandbox, plus the certificates issued during this demo.
+consent token or a MoI reply. Its own internal checks (such as for an existing
+certificate) are the commune's business and are not simulated.
 """
 import secrets
 import threading
@@ -11,14 +11,13 @@ import jwt
 from fastapi import APIRouter, File, Form, Request, Response, UploadFile
 from pydantic import BaseModel
 
-from app import camdx, config, sandbox, signing
+from app import camdx, config, signing
 from app.common import (ApiError, ChildName, Strict, now, now_iso, require_app_header,
                         require_demo_mode, same_secret)
 
 router = APIRouter(prefix="/commune")
 
 COOKIE = "officer_session"
-OPEN_STATES = {"received", "checked", "review", "missing"}
 
 _moi_public_key = signing.load_key("moi_public.pem")
 _lock = threading.RLock()  # one officer action at a time
@@ -62,7 +61,7 @@ def new_case(body: NewCase, request: Request):
         "request_id": body.request_id, "reference": body.reference,
         "tracking_numbers": body.tracking_numbers, "commune": body.commune,
         "status": "received", "created_at": now_iso(), "order": len(_cases),
-        "registry_check": None, "data": None, "gaps": [], "uploads": [],
+        "data": None, "gaps": [], "uploads": [],
         "used_token": None, "certificates": [], "names": {},
     }
     return {"accepted": True}
@@ -212,46 +211,16 @@ def view_upload(request_id: str, index: int, request: Request):
         "Content-Disposition": f'attachment; filename="document-{index + 1}.{upload["name"].rsplit(".", 1)[-1]}"'})
 
 
-def _registered_in_moi(number: str, member: str) -> dict | None:
-    """A birth already registered in MoI civil records for this birth notice."""
-    records = sandbox.get_list("/moi/open-api/v1/civil-records", caller=member,
-                               label="MOI: is this birth already registered?",
-                               params={"record_type": "BIRTH", "birth_notice_id": number})
-    for record in records:
-        if record.get("birth_notice_id") == number and record.get("status") in ("REGISTERED", "CORRECTED"):
-            area = record.get("registration_area_id")
-            return {"tracking": number, "certificate_no": record.get("certificate_ref"),
-                    "commune": config.COMMUNE_OF_AREA.get(area, area)}
-    return None
-
-
-@router.post("/cases/{request_id}/duplicate-check")
-def duplicate_check(request_id: str, request: Request):
+@router.post("/cases/{request_id}/accept")
+def accept_case(request_id: str, request: Request):
+    """The office takes the request on. How it checks for an existing certificate is its own
+    business and not simulated here."""
     with _lock:
         case = _case(request_id, _officer(request, write=True))
         if case["status"] != "received":
             raise ApiError(409, "out_of_date")
-        results = []
-        for number in case["tracking_numbers"]:
-            issued = (next((c for c in _certificates if c["tracking"] == number), None)
-                      or _registered_in_moi(number, _member(case)))
-            earlier = next((c for c in _cases.values()
-                            if c["order"] < case["order"] and number in c["tracking_numbers"]
-                            and c["status"] in OPEN_STATES), None)
-            if issued:
-                results.append({"tracking": number, "outcome": "issued",
-                                "commune": issued["commune"]})
-            elif earlier:
-                results.append({"tracking": number, "outcome": "pending",
-                                "commune": earlier["commune"]})
-            else:
-                results.append({"tracking": number, "outcome": "clear", "commune": None})
-        outcomes = {r["outcome"] for r in results}
-        status = ("duplicate" if "issued" in outcomes
-                  else "conflict" if "pending" in outcomes else "checked")
-        _push_status(case, status)
-        case["registry_check"] = {"at": now_iso(), "results": results}
-        case["status"] = status
+        _push_status(case, "acknowledged")
+        case["status"] = "acknowledged"
         return _view(case)
 
 
@@ -259,7 +228,7 @@ def duplicate_check(request_id: str, request: Request):
 def fetch_from_moi(request_id: str, request: Request):
     with _lock:
         case = _case(request_id, _officer(request, write=True))
-        if case["status"] != "checked":
+        if case["status"] != "acknowledged":
             raise ApiError(409, "already_released" if case["used_token"] else "out_of_date")
         member = _member(case)
 

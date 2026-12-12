@@ -80,10 +80,11 @@ neither the name nor the notice number). The officer accepts or sends back. No c
 issued without a name. The birth notice itself is not changed. Not checked: the legal rules for
 naming a child after the notice.
 
-## Duplicate check
+## Commune accepts the request
 
-The duplicate check reads `/civil-records?record_type=BIRTH&birth_notice_id=…`. A `REGISTERED` or
-`CORRECTED` birth record means a certificate already exists.
+The commune office takes the request on (`acknowledged`) before asking for a token. How it checks
+for an existing certificate is its own internal process: FirstSteps does not simulate it. FirstSteps
+still accepts the statuses `duplicate` and `conflict` if a commune's system reports them.
 
 ## What each party holds
 

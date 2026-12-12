@@ -128,7 +128,7 @@ class ConsentToken(Message):
 class StatusUpdate(Message):
     """The commune office reports progress on a request."""
     model_config = ConfigDict(title="status-update")
-    status: Literal["checked", "duplicate", "conflict", "rejected", "review", "missing",
+    status: Literal["acknowledged", "duplicate", "conflict", "rejected", "review", "missing",
                     "accepted", "ready", "collected"]
     missing_items: list[MissingItem] = []
     pickup_code: Annotated[str, StringConstraints(pattern=r"^[0-9A-F]{6}$")] | None = None

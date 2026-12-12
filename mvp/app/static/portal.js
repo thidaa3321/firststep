@@ -386,7 +386,7 @@ function guide(full) {
 function overview() {
   const officer = state.view === "officer";
   const items = state.items;
-  const open = items.filter((i) => ["received", "checked", "review", "missing"].includes(i.status)).length;
+  const open = items.filter((i) => ["received", "acknowledged", "review", "missing"].includes(i.status)).length;
   const ready = items.filter((i) => i.status === "ready").length;
   const collected = items.filter((i) => i.status === "collected").length;
   const stat = (name, value, label, colour) => h("div", { class: "stat" },
@@ -515,7 +515,7 @@ function newRequest() {
    "ready", which still waits for collection). Red: a problem that ends the request.
    Grey: the parent withdrew. */
 const PROBLEM_EVENTS = new Set(["rejected", "duplicate", "conflict"]);
-const WAITING_STATUSES = new Set(["received", "checked", "review", "missing", "ready"]);
+const WAITING_STATUSES = new Set(["received", "acknowledged", "review", "missing", "ready"]);
 
 function stepKind(code, latest, status) {
   if (PROBLEM_EVENTS.has(code)) return "problem";
@@ -745,9 +745,9 @@ function officerAction(item) {
   switch (item.status) {
     case "received":
       return box(
-        h("p", null, t("Make sure no certificate already exists for these children, in any commune.", "ពិនិត្យថាមិនទាន់មានសំបុត្រកំណើតនៅឃុំ ឬសង្កាត់ណាមួយ។")),
-        button(t("Run duplicate check", "ពិនិត្យសំណើស្ទួន"), "duplicate-check"));
-    case "checked":
+        h("p", null, t("A parent approved this request. Take it on to start work.", "ឪពុកម្តាយបានយល់ព្រមលើសំណើនេះ។ ទទួលយកដើម្បីចាប់ផ្តើម។")),
+        button(t("Accept request", "ទទួលយកសំណើ"), "accept"));
+    case "acknowledged":
       return box(
         h("p", null, t("FirstSteps gives you a 5-minute, one-use token. MOI releases only what the parent approved.", "FirstSteps ផ្តល់សិទ្ធិប្រើបានម្តង រយៈពេល ៥ នាទី។")),
         button(t("Fetch from MOI", "ទាញទិន្នន័យពី MOI"), "fetch"));
@@ -783,12 +783,6 @@ function officerAction(item) {
 }
 
 function officerDetail(item) {
-  const check = item.registry_check;
-  const outcome = {
-    clear: t("Clear · no earlier certificate or request", "គ្មានសំណើមុន"),
-    issued: t("Certificate already issued", "បានចេញសំបុត្រកំណើតរួចហើយ"),
-    pending: t("Earlier request in progress", "មានសំណើមុនកំពុងដំណើរការ"),
-  };
   return [
     h("div", { class: "case-top" }, badge(item.status), sim(t("Mock commune system", "ប្រព័ន្ធឃុំគំរូ")),
       h("small", null, item.tracking_numbers.join(", "))),
@@ -798,12 +792,7 @@ function officerDetail(item) {
         officerAction(item),
         item.certificates.length > 0 && h("section", { class: "panel certificates" },
           h("h3", null, t("Certificates issued", "សំបុត្រកំណើតដែលបានចេញ")),
-          item.certificates.map((c) => h("p", null, h("b", null, c.certificate_no), " · ", c.tracking, c.child_name ? " · " + c.child_name : ""))),
-        check && h("div", { class: "registry-box" },
-          h("h3", null, icon("building"), t("Duplicate check, all communes", "ការពិនិត្យឆ្លងសង្កាត់"), source("commune")),
-          check.results.map((r) => h("div", { class: "registry-result" },
-            h("b", null, r.tracking),
-            h("span", null, outcome[r.outcome], r.commune ? " · " + communeName(r.commune) : ""))))),
+          item.certificates.map((c) => h("p", null, h("b", null, c.certificate_no), " · ", c.tracking, c.child_name ? " · " + c.child_name : "")))),
       releasedData(item)),
   ];
 }

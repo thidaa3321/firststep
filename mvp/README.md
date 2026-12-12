@@ -108,7 +108,7 @@ Keys are created on first run in `keys/` and are never committed. The CamDX sand
 | Commune → MOI | `POST /moi/release` | Exchange a token for data. MOI checks the token, then reads the CamDX sandbox |
 | MOI, commune → CamDX sandbox (organisers) | `GET /moi/open-api/v1/people/{id}`, `/people/{id}/birth-notices`, `/people/{id}/identity-documents`, `/people/{id}/civil-records`, `/people/{id}/residences`, `/civil-records?record_type=BIRTH&birth_notice_id=…`; `GET /mop/open-api/v1/geo-areas` (Ministry of Planning area code list) | Read-only MOI and MOP data, `Authorization: Bearer` team token |
 | Officer | `POST /commune/demo-login`, `GET /commune/cases` | Officer session and queue |
-| Officer | `POST /commune/cases/{id}/duplicate-check`, `fetch`, `review`, `issue`, `collect` | Work a case |
+| Officer | `POST /commune/cases/{id}/accept`, `fetch`, `review`, `issue`, `collect` | Work a case (accept = take the request on; the commune's own duplicate checks are not simulated) |
 | Demo screen | `GET /api/camdx-log`, `POST /api/demo/reset` | Log and reset |
 
 ### Message schemas

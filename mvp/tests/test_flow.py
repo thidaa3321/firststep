@@ -108,10 +108,11 @@ def new_request(user, tracking, commune="tonle-bassac"):
 
 
 def checked(user, clerk, tracking):
+    """A new request the commune has accepted (taken on)."""
     request_id = new_request(user, tracking)
-    result = clerk.post(f"/commune/cases/{request_id}/duplicate-check")
+    result = clerk.post(f"/commune/cases/{request_id}/accept")
     assert result.status_code == 200, result.text
-    assert result.json()["status"] == "checked"
+    assert result.json()["status"] == "acknowledged"
     return request_id
 
 
@@ -141,19 +142,7 @@ def test_1_vichet_complete_records_certificate_straight_away():
     assert issued["status"] == "ready" and issued["certificates"][0]["child_name"] == "CHAN Sreypich"
     assert clerk.post(f"/commune/cases/{rid}/collect").json()["status"] == "collected"
     assert [e["code"] for e in status_of(dad, rid)["events"]] == [
-        "received", "checked", "review", "ready", "collected"]
-
-
-def test_1b_requesting_the_same_child_again_is_caught_as_duplicate():
-    dad, clerk = parent(VICHET), officer()
-    rid = checked(dad, clerk, [SREYPICH])
-    clerk.post(f"/commune/cases/{rid}/fetch")
-    clerk.post(f"/commune/cases/{rid}/issue")
-    again = new_request(dad, [SREYPICH])
-    case = clerk.post(f"/commune/cases/{again}/duplicate-check").json()
-    assert case["status"] == "duplicate"
-    assert case["registry_check"]["results"][0]["outcome"] == "issued"
-    assert status_of(dad, again)["status"] == "duplicate"
+        "received", "acknowledged", "review", "ready", "collected"]
 
 
 def test_5_twins_demo_story():
@@ -298,7 +287,7 @@ def test_kosal_gets_certificate_after_sending_marriage_certificate():
     assert len(status_of(dad, rid)["pickup_code"]) == 6
     assert clerk.post(f"/commune/cases/{rid}/collect").json()["status"] == "collected"
     assert [e["code"] for e in status_of(dad, rid)["events"]] == [
-        "received", "checked", "missing", "uploaded", "accepted", "ready", "collected"]
+        "received", "acknowledged", "missing", "uploaded", "accepted", "ready", "collected"]
 
 
 def test_moi_data_really_comes_through_the_sandbox():
@@ -307,7 +296,6 @@ def test_moi_data_really_comes_through_the_sandbox():
     clerk.post(f"/commune/cases/{rid}/fetch")
     paths = [e["path"] for e in sandbox_calls()]
     assert paths == [
-        "/moi/open-api/v1/civil-records?record_type=BIRTH&birth_notice_id=BIRTH-NOTICE-••••&limit=100",
         "/moi/open-api/v1/people/PERSON-••••/birth-notices?limit=100",
         "/moi/open-api/v1/people/PERSON-••••",
         "/moi/open-api/v1/people/PERSON-••••",
@@ -331,32 +319,6 @@ def test_officer_can_send_a_document_back():
     assert dad.post(f"/api/requests/{rid}/uploads", **upload).status_code == 200
     assert clerk.post(f"/commune/cases/{rid}/review", json={"accept": True}).status_code == 200
     assert clerk.post(f"/commune/cases/{rid}/issue").status_code == 200
-
-
-def test_child_registered_in_moi_is_caught():
-    mum, clerk = parent(RAKSMEY), officer()
-    rid = new_request(mum, [RAKSMEYS_CHILD])
-    case = clerk.post(f"/commune/cases/{rid}/duplicate-check").json()
-    assert case["status"] == "duplicate"
-    assert case["registry_check"]["results"][0] == {
-        "tracking": RAKSMEYS_CHILD, "outcome": "issued", "commune": "GEO-AREA-0008"}  # MOI area
-    assert status_of(mum, rid)["status"] == "duplicate"
-    assert clerk.post(f"/commune/cases/{rid}/fetch").status_code == 409
-
-
-def test_certificate_issued_in_the_demo_is_caught_next_time():
-    test_officer_can_send_a_document_back()
-    dad = parent(KOSAL)
-    rid = new_request(dad, [BOPHA], "bkk1")
-    assert officer("bkk1").post(f"/commune/cases/{rid}/duplicate-check").json()["status"] == "duplicate"
-
-
-def test_same_child_requested_at_two_communes():
-    dad = parent(KOSAL)
-    new_request(dad, [BOPHA], "bkk1")
-    second = new_request(dad, [BOPHA], "bkk2")
-    result = officer("bkk2").post(f"/commune/cases/{second}/duplicate-check").json()
-    assert result["status"] == "conflict"
 
 
 @pytest.mark.parametrize("who,number", [(RAKSMEY, BOPHA), (KOSAL, MADE_UP), (KOSAL, UNNAMED)])
@@ -391,15 +353,6 @@ def test_sandbox_down_releases_nothing(monkeypatch):
     # Once the sandbox is back, the officer can try again with a new token.
     monkeypatch.undo()
     assert clerk.post(f"/commune/cases/{rid}/fetch").json()["status"] == "missing"
-
-
-def test_sandbox_down_blocks_the_duplicate_check(monkeypatch):
-    dad, clerk = parent(KOSAL), officer()
-    rid = new_request(dad, [BOPHA])
-    monkeypatch.setattr(config, "SANDBOX_URL", f"http://127.0.0.1:{_free_port()}")
-    response = clerk.post(f"/commune/cases/{rid}/duplicate-check")
-    assert response.json() == {"code": "moi_unavailable"}
-    assert status_of(dad, rid)["status"] == "received"
 
 
 def test_wrong_sandbox_token_releases_nothing(monkeypatch):
@@ -485,7 +438,7 @@ def test_other_commune_cannot_get_a_token():
     assert response.status_code == 404
 
 
-def test_no_token_before_duplicate_check_or_after_withdrawal():
+def test_no_token_before_the_commune_accepts_or_after_withdrawal():
     dad, clerk = parent(KOSAL), officer()
     rid = new_request(dad, [BOPHA])
     path = f"/api/requests/{rid}/consent-token"
@@ -678,7 +631,7 @@ def test_moi_refuses_a_field_it_does_not_know():
     {"status": "teleported"},
     {"status": "missing", "missing_items": ["passport"]},
     {"status": "ready", "pickup_code": "<script>"},
-    {"status": "checked", "extra": 1},
+    {"status": "acknowledged", "extra": 1},
 ])
 def test_status_update_must_match_its_schema(body):
     rid = new_request(parent(KOSAL), [BOPHA])

@@ -39,11 +39,11 @@ const MockApi = (() => {
     id: c.id, reference: c.reference, commune: c.commune, tracking_numbers: c.tracking_numbers,
     status: c.status, released: c.released, missing_items: c.missing_items, pickup_code: c.pickup_code,
     created_at: c.created_at, events: c.events,
-    can_withdraw: !c.released && ["received", "checked"].includes(c.status),
+    can_withdraw: !c.released && ["received", "acknowledged"].includes(c.status),
   });
   const officerView = (c) => ({
     request_id: c.id, reference: c.reference, commune: c.commune, tracking_numbers: c.tracking_numbers,
-    status: c.status, created_at: c.created_at, registry_check: c.registry_check, data: c.data,
+    status: c.status, created_at: c.created_at, data: c.data,
     gaps: c.gaps, uploads: c.uploads, names: c.names, certificates: c.certificates, pickup_code: c.pickup_code,
   });
 
@@ -62,23 +62,12 @@ const MockApi = (() => {
   function officerAction(state, c, action, body) {
     const me = "commune:" + c.commune;
     const tell = (status) => log(state, me, "firststeps", "Status update: " + status, `/api/requests/${c.id}/status`, 204);
-    if (action === "duplicate-check") {
+    if (action === "accept") {
       if (c.status !== "received") fail("out_of_date");
-      const results = c.tracking_numbers.map((n) => {
-        const issued = D.certificates.concat(state.cases.flatMap((x) => x.certificates)).find((x) => x.tracking === n);
-        const earlier = state.cases.find((x) => x.order < c.order && x.tracking_numbers.includes(n)
-          && ["received", "checked", "review", "missing"].includes(x.status));
-        if (issued) return { tracking: n, outcome: "issued", commune: issued.commune };
-        if (earlier) return { tracking: n, outcome: "pending", commune: earlier.commune };
-        return { tracking: n, outcome: "clear", commune: null };
-      });
-      c.registry_check = { at: now(), results };
-      const status = results.some((r) => r.outcome === "issued") ? "duplicate"
-        : results.some((r) => r.outcome === "pending") ? "conflict" : "checked";
-      tell(status);
-      move(c, status);
+      tell("acknowledged");
+      move(c, "acknowledged");
     } else if (action === "fetch") {
-      if (c.status !== "checked") fail("out_of_date");
+      if (c.status !== "acknowledged") fail("out_of_date");
       log(state, me, "firststeps", "Ask FirstSteps for a consent token", `/api/requests/${c.id}/consent-token`);
       const answer = fromMoi(c);
       if (!answer) {
@@ -143,12 +132,12 @@ const MockApi = (() => {
       const mine = state.cases.filter((c) => c.parent_ref === state.parent);
       if (parts.length === 2 && method === "GET") return mine.slice().reverse().map(parentView);
       if (parts.length === 2) {
-        if (mine.some((c) => c.commune === body.commune_id && ["received", "checked", "review", "missing"].includes(c.status)
+        if (mine.some((c) => c.commune === body.commune_id && ["received", "acknowledged", "review", "missing"].includes(c.status)
           && c.tracking_numbers.some((n) => body.tracking_numbers.includes(n)))) fail("already_open");
         const c = {
           id: random() + random(), reference: "FS-" + random(), parent_ref: state.parent, commune: body.commune_id,
           tracking_numbers: body.tracking_numbers, status: "received", released: false, missing_items: [], pickup_code: null,
-          created_at: now(), events: [{ code: "received", at: now() }], registry_check: null, data: null, gaps: [],
+          created_at: now(), events: [{ code: "received", at: now() }], data: null, gaps: [],
           uploads: [], names: {}, certificates: [], order: state.cases.length,
         };
         state.cases.push(c);

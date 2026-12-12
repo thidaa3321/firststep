@@ -6,7 +6,7 @@
   "properties": {
     "status": {
       "enum": [
-        "checked",
+        "acknowledged",
         "duplicate",
         "conflict",
         "rejected",

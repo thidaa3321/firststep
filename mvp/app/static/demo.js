@@ -185,8 +185,8 @@ async function commune(method, path, body) {
 
 /* What the officer does next with a case, or null to wait for the parent (or nothing left). */
 function nextStep(c) {
-  if (c.status === "received") return ["duplicate-check"];
-  if (c.status === "checked") return ["fetch"];
+  if (c.status === "received") return ["accept"];
+  if (c.status === "acknowledged") return ["fetch"];
   if (c.status === "review") {
     const sent = c.uploads.some((u) => u.state === "to_review")
       || Object.values(c.names || {}).some((n) => n.state === "to_review");
@@ -196,7 +196,7 @@ function nextStep(c) {
 }
 
 const STEP_LABEL = {
-  "duplicate-check": "checking for an earlier certificate",
+  accept: "accepting the request",
   fetch: "asking MOI for the approved data",
   review: "accepting what the parent sent",
   issue: "issuing the certificate(s)",

@@ -28,11 +28,11 @@ TRACKING_FORMAT = re.compile(r"^BIRTH-NOTICE-\d{4}$")
 CLOSED = {"withdrawn", "duplicate", "conflict", "rejected"}
 # A child may be requested again once the earlier request is finished; the commune's
 # duplicate check then shows that a certificate already exists.
-OPEN = {"received", "checked", "review", "missing"}
+OPEN = {"received", "acknowledged", "review", "missing"}
 # Which status a commune may move a request to, from each status.
 COMMUNE_MOVES = {
-    "received": {"checked", "duplicate", "conflict"},
-    "checked": {"review", "missing", "rejected"},
+    "received": {"acknowledged", "duplicate", "conflict"},
+    "acknowledged": {"review", "missing", "rejected"},
     "review": {"missing", "ready", "accepted"},
     "ready": {"collected"},
 }
@@ -137,7 +137,7 @@ def _view(db, request_id: str) -> dict:
         "tracking_numbers": json.loads(row["tracking"]), "status": row["status"],
         "released": bool(row["released"]), "missing_items": json.loads(row["missing"]),
         "pickup_code": row["pickup_code"], "created_at": row["created_at"],
-        "can_withdraw": (not row["released"] and row["status"] in ("received", "checked")
+        "can_withdraw": (not row["released"] and row["status"] in ("received", "acknowledged")
                          and row["token_expires"] < now()),
         "events": [{"code": e["code"], "at": e["at"]} for e in events],
     }
@@ -289,7 +289,7 @@ def withdraw(request_id: str, request: Request):
     with _lock, database() as db:
         session = _session(request, db, write=True)
         row = _own_request(db, request_id, session["parent_ref"])
-        if row["released"] or row["status"] not in ("received", "checked"):
+        if row["released"] or row["status"] not in ("received", "acknowledged"):
             raise ApiError(409, "out_of_date")
         if row["token_expires"] >= now():
             raise ApiError(409, "release_in_progress")
@@ -379,7 +379,7 @@ def consent_token(request_id: str, request: Request):
             raise ApiError(409, "withdrawn")
         if row["released"]:
             raise ApiError(409, "already_released")
-        if row["status"] != "checked":
+        if row["status"] != "acknowledged":  # only once the commune has taken the request on
             raise ApiError(409, "out_of_date")
         try:
             consent = signing.verify(row["consent_record"], _public_key,
@@ -407,7 +407,7 @@ def update_status(request_id: str, body: messages.StatusUpdate, request: Request
         row = _commune_request(db, request_id, member)
         if body.status not in COMMUNE_MOVES.get(row["status"], set()):
             raise ApiError(409, "out_of_date")
-        if body.status in ("review", "missing") and row["status"] == "checked":
+        if body.status in ("review", "missing") and row["status"] == "acknowledged":
             if not row["token_expires"]:
                 raise ApiError(409, "out_of_date")
             db.execute("UPDATE requests SET released = 1 WHERE id = ?", (request_id,))

@@ -1,5 +1,5 @@
 {
- "_notice": "COPY of organiser records from the CamDX hackathon dataset v1.0 (sbh-wiki.tsc.gov.kh/datasets), converted to the API field names in openapi.json 0.4.0. Used ONLY by the tests and the offline backup page. The server always reads the live sandbox. Replace with live replies once the team token works.",
+ "_notice": "COPY of live replies from the organisers' CamDX sandbox (MOI routes), saved 12 Dec 2026 with the team token. Used ONLY by the tests and the offline backup page. The server always reads the live sandbox.",
  "people": [
   {
    "id": "PERSON-0001",
@@ -73,95 +73,464 @@
    "last_name_en": "OUK",
    "first_name_en": "Bopha",
    "full_name_kh": "អ៊ុក បុប្ផា"
+  },
+  {
+   "id": "PERSON-0061",
+   "full_name": "SENG Raksmey",
+   "dob": "1986-12-31",
+   "gender": "F",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0038",
+   "last_name_kh": "សេង",
+   "first_name_kh": "រស្មី",
+   "last_name_en": "SENG",
+   "first_name_en": "Raksmey",
+   "full_name_kh": "សេង រស្មី"
+  },
+  {
+   "id": "PERSON-0062",
+   "full_name": "MEAS Visal",
+   "dob": "1977-10-28",
+   "gender": "M",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "មាស",
+   "first_name_kh": "វិសាល",
+   "last_name_en": "MEAS",
+   "first_name_en": "Visal",
+   "full_name_kh": "មាស វិសាល"
+  },
+  {
+   "id": "PERSON-0064",
+   "full_name": "TEP Socheata",
+   "dob": "1984-06-27",
+   "gender": "F",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0039",
+   "last_name_kh": "ទេព",
+   "first_name_kh": "សុជាតា",
+   "last_name_en": "TEP",
+   "first_name_en": "Socheata",
+   "full_name_kh": "ទេព សុជាតា"
+  },
+  {
+   "id": "PERSON-0065",
+   "full_name": "MEAS Sopheak",
+   "dob": "1989-02-07",
+   "gender": "M",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0040",
+   "last_name_kh": "មាស",
+   "first_name_kh": "សុភ័ក្ត្រ",
+   "last_name_en": "MEAS",
+   "first_name_en": "Sopheak",
+   "full_name_kh": "មាស សុភ័ក្ត្រ"
+  },
+  {
+   "id": "PERSON-0067",
+   "full_name": "CHAN Vichet",
+   "dob": "1990-10-22",
+   "gender": "M",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0041",
+   "last_name_kh": "ចាន់",
+   "first_name_kh": "វិចិត្រ",
+   "last_name_en": "CHAN",
+   "first_name_en": "Vichet",
+   "full_name_kh": "ចាន់ វិចិត្រ"
+  },
+  {
+   "id": "PERSON-0068",
+   "full_name": "LY Socheata",
+   "dob": "1990-05-08",
+   "gender": "F",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "លី",
+   "first_name_kh": "សុជាតា",
+   "last_name_en": "LY",
+   "first_name_en": "Socheata",
+   "full_name_kh": "លី សុជាតា"
+  },
+  {
+   "id": "PERSON-0149",
+   "full_name": "SENG Chantha",
+   "dob": "2022-11-05",
+   "gender": "F",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "សេង",
+   "first_name_kh": "ចាន់ថា",
+   "last_name_en": "SENG",
+   "first_name_en": "Chantha",
+   "full_name_kh": "សេង ចាន់ថា"
+  },
+  {
+   "id": "PERSON-0150",
+   "full_name": "TEP Bunthoeun",
+   "dob": "2026-09-14",
+   "gender": "M",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "ទេព",
+   "first_name_kh": "ប៊ុនធឿន",
+   "last_name_en": "TEP",
+   "first_name_en": "Bunthoeun",
+   "full_name_kh": "ទេព ប៊ុនធឿន"
+  },
+  {
+   "id": "PERSON-0151",
+   "full_name": "CHAN Malis",
+   "dob": "2023-06-29",
+   "gender": "F",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "ចាន់",
+   "first_name_kh": "ម្លិះ",
+   "last_name_en": "CHAN",
+   "first_name_en": "Malis",
+   "full_name_kh": "ចាន់ ម្លិះ"
   }
  ],
  "birth_notices": [
   {
-   "area_id": "GEO-AREA-0003",
-   "birth_date": "2026-11-20",
-   "child_id": "PERSON-0054",
-   "facility_id": "FACILITY-0001",
    "id": "BIRTH-NOTICE-0001",
-   "notice_date": "2026-11-20",
+   "child_id": "PERSON-0054",
    "parent_id": "PERSON-0001",
-   "source_owner_id": "ORGANIZATION-0003",
-   "status": "ACKNOWLEDGED"
+   "facility_id": "FACILITY-0001",
+   "birth_date": "2026-11-20",
+   "notice_date": "2026-11-20",
+   "area_id": "GEO-AREA-0003",
+   "status": "ACKNOWLEDGED",
+   "source_owner_id": "ORGANIZATION-0003"
   },
   {
-   "area_id": "GEO-AREA-0003",
-   "birth_date": "2026-11-20",
-   "child_id": "PERSON-0060",
-   "facility_id": "FACILITY-0001",
    "id": "BIRTH-NOTICE-0007",
-   "notice_date": "2026-11-20",
+   "child_id": "PERSON-0060",
    "parent_id": "PERSON-0007",
-   "source_owner_id": "ORGANIZATION-0003",
-   "status": "REPORTED"
+   "facility_id": "FACILITY-0001",
+   "birth_date": "2026-11-20",
+   "notice_date": "2026-11-20",
+   "area_id": "GEO-AREA-0003",
+   "status": "REPORTED",
+   "source_owner_id": "ORGANIZATION-0003"
+  },
+  {
+   "id": "BIRTH-NOTICE-0008",
+   "child_id": "PERSON-0149",
+   "parent_id": "PERSON-0061",
+   "facility_id": "FACILITY-0001",
+   "birth_date": "2022-11-05",
+   "notice_date": "2022-11-05",
+   "area_id": "GEO-AREA-0003",
+   "status": "ACKNOWLEDGED",
+   "source_owner_id": "ORGANIZATION-0003"
+  },
+  {
+   "id": "BIRTH-NOTICE-0009",
+   "child_id": "PERSON-0150",
+   "parent_id": "PERSON-0064",
+   "facility_id": "FACILITY-0002",
+   "birth_date": "2026-09-14",
+   "notice_date": "2026-09-14",
+   "area_id": "GEO-AREA-0003",
+   "status": "ACKNOWLEDGED",
+   "source_owner_id": "ORGANIZATION-0004"
+  },
+  {
+   "id": "BIRTH-NOTICE-0010",
+   "child_id": "PERSON-0151",
+   "parent_id": "PERSON-0067",
+   "facility_id": "FACILITY-0003",
+   "birth_date": "2023-06-29",
+   "notice_date": "2023-06-29",
+   "area_id": "GEO-AREA-0003",
+   "status": "ACKNOWLEDGED",
+   "source_owner_id": "ORGANIZATION-0003"
   }
  ],
  "civil_records": [
   {
-   "birth_notice_id": "BIRTH-NOTICE-0001",
-   "certificate_ref": "CERT-0001",
    "id": "CIVIL-RECORD-0001",
-   "person_id": "PERSON-0054",
    "record_type": "BIRTH",
-   "registered_on": "2026-11-25",
-   "registration_area_id": "GEO-AREA-0003",
+   "person_id": "PERSON-0054",
    "related_person_id": "PERSON-0001",
-   "source_owner_id": "ORGANIZATION-0001",
-   "status": "REGISTERED"
+   "birth_notice_id": "BIRTH-NOTICE-0001",
+   "registration_area_id": "GEO-AREA-0003",
+   "registered_on": "2026-11-25",
+   "certificate_ref": "CERT-0001",
+   "status": "REGISTERED",
+   "source_owner_id": "ORGANIZATION-0001"
   },
   {
-   "certificate_ref": "CERT-0090",
-   "id": "CIVIL-RECORD-0007",
-   "person_id": "PERSON-0001",
-   "record_type": "MARRIAGE",
-   "registered_on": "2026-11-25",
+   "id": "CIVIL-RECORD-0002",
+   "record_type": "BIRTH",
+   "person_id": "PERSON-0055",
+   "related_person_id": "PERSON-0001",
+   "birth_notice_id": "BIRTH-NOTICE-0002",
    "registration_area_id": "GEO-AREA-0003",
+   "registered_on": "2026-11-25",
+   "certificate_ref": "CERT-0002",
+   "status": "CORRECTED",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "CIVIL-RECORD-0007",
+   "record_type": "MARRIAGE",
+   "person_id": "PERSON-0001",
    "related_person_id": "PERSON-0025",
-   "source_owner_id": "ORGANIZATION-0001",
-   "status": "REGISTERED"
+   "registration_area_id": "GEO-AREA-0003",
+   "registered_on": "2026-11-25",
+   "certificate_ref": "CERT-0090",
+   "status": "REGISTERED",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "CIVIL-RECORD-0008",
+   "record_type": "BIRTH",
+   "person_id": "PERSON-0149",
+   "related_person_id": "PERSON-0061",
+   "birth_notice_id": "BIRTH-NOTICE-0008",
+   "registration_area_id": "GEO-AREA-0008",
+   "registered_on": "2022-11-07",
+   "certificate_ref": "CERT-2001",
+   "status": "REGISTERED",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "CIVIL-RECORD-0009",
+   "record_type": "BIRTH",
+   "person_id": "PERSON-0150",
+   "related_person_id": "PERSON-0064",
+   "birth_notice_id": "BIRTH-NOTICE-0009",
+   "registration_area_id": "GEO-AREA-0010",
+   "registered_on": "2026-09-22",
+   "certificate_ref": "CERT-2002",
+   "status": "REGISTERED",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "CIVIL-RECORD-0010",
+   "record_type": "BIRTH",
+   "person_id": "PERSON-0151",
+   "related_person_id": "PERSON-0067",
+   "birth_notice_id": "BIRTH-NOTICE-0010",
+   "registration_area_id": "GEO-AREA-0012",
+   "registered_on": "2023-07-06",
+   "certificate_ref": "CERT-2003",
+   "status": "REGISTERED",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "CIVIL-RECORD-0032",
+   "record_type": "MARRIAGE",
+   "person_id": "PERSON-0061",
+   "related_person_id": "PERSON-0062",
+   "registration_area_id": "GEO-AREA-0008",
+   "registered_on": "2015-01-01",
+   "certificate_ref": "CERT-3000",
+   "status": "REGISTERED",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "CIVIL-RECORD-0033",
+   "record_type": "MARRIAGE",
+   "person_id": "PERSON-0064",
+   "related_person_id": "PERSON-0065",
+   "registration_area_id": "GEO-AREA-0010",
+   "registered_on": "2015-06-30",
+   "certificate_ref": "CERT-3001",
+   "status": "REGISTERED",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "CIVIL-RECORD-0034",
+   "record_type": "MARRIAGE",
+   "person_id": "PERSON-0067",
+   "related_person_id": "PERSON-0068",
+   "registration_area_id": "GEO-AREA-0012",
+   "registered_on": "2015-12-27",
+   "certificate_ref": "CERT-3002",
+   "status": "REGISTERED",
+   "source_owner_id": "ORGANIZATION-0001"
   }
  ],
  "identity_documents": [
   {
-   "document_ref": "DOC-0001",
-   "document_type": "NATIONAL_ID",
    "id": "IDENTITY-DOCUMENT-0001",
-   "issued_date": "2025-01-01",
    "person_id": "PERSON-0001",
-   "source_owner_id": "ORGANIZATION-0001",
-   "status": "LOST"
-  },
-  {
-   "document_ref": "DOC-0007",
    "document_type": "NATIONAL_ID",
+   "document_ref": "DOC-0001",
+   "issued_date": "2025-01-01",
+   "status": "LOST",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
    "id": "IDENTITY-DOCUMENT-0007",
-   "issued_date": "2025-01-01",
    "person_id": "PERSON-0007",
-   "source_owner_id": "ORGANIZATION-0001",
-   "status": "VALID"
+   "document_type": "NATIONAL_ID",
+   "document_ref": "DOC-0007",
+   "issued_date": "2025-01-01",
+   "status": "VALID",
+   "source_owner_id": "ORGANIZATION-0001"
   },
   {
-   "document_ref": "DOC-0090",
-   "document_type": "FAMILY_BOOK",
-   "household_id": "HOUSEHOLD-0001",
    "id": "IDENTITY-DOCUMENT-0009",
-   "issued_date": "2025-01-01",
    "person_id": "PERSON-0001",
+   "document_type": "FAMILY_BOOK",
+   "document_ref": "DOC-0090",
+   "issued_date": "2025-01-01",
+   "status": "VALID",
    "source_owner_id": "ORGANIZATION-0001",
-   "status": "VALID"
+   "household_id": "HOUSEHOLD-0001"
   },
   {
-   "document_ref": "DOC-0106",
-   "document_type": "FAMILY_BOOK",
-   "household_id": "HOUSEHOLD-0007",
    "id": "IDENTITY-DOCUMENT-0015",
-   "issued_date": "2025-01-01",
    "person_id": "PERSON-0007",
+   "document_type": "FAMILY_BOOK",
+   "document_ref": "DOC-0106",
+   "issued_date": "2025-01-01",
+   "status": "VALID",
    "source_owner_id": "ORGANIZATION-0001",
-   "status": "VALID"
+   "household_id": "HOUSEHOLD-0007"
+  },
+  {
+   "id": "IDENTITY-DOCUMENT-0033",
+   "person_id": "PERSON-0061",
+   "document_type": "FAMILY_BOOK",
+   "document_ref": "DOC-0124",
+   "issued_date": "2025-01-01",
+   "status": "VALID",
+   "source_owner_id": "ORGANIZATION-0001",
+   "household_id": "HOUSEHOLD-0025"
+  },
+  {
+   "id": "IDENTITY-DOCUMENT-0034",
+   "person_id": "PERSON-0064",
+   "document_type": "FAMILY_BOOK",
+   "document_ref": "DOC-0125",
+   "issued_date": "2025-01-01",
+   "status": "VALID",
+   "source_owner_id": "ORGANIZATION-0001",
+   "household_id": "HOUSEHOLD-0026"
+  },
+  {
+   "id": "IDENTITY-DOCUMENT-0035",
+   "person_id": "PERSON-0067",
+   "document_type": "FAMILY_BOOK",
+   "document_ref": "DOC-0126",
+   "issued_date": "2025-01-01",
+   "status": "VALID",
+   "source_owner_id": "ORGANIZATION-0001",
+   "household_id": "HOUSEHOLD-0027"
+  },
+  {
+   "id": "IDENTITY-DOCUMENT-0091",
+   "person_id": "PERSON-0061",
+   "document_type": "NATIONAL_ID",
+   "document_ref": "DOC-0182",
+   "issued_date": "2025-06-01",
+   "expired_date": "2026-01-01",
+   "status": "EXPIRED",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "IDENTITY-DOCUMENT-0092",
+   "person_id": "PERSON-0062",
+   "document_type": "NATIONAL_ID",
+   "document_ref": "DOC-0183",
+   "issued_date": "2025-06-01",
+   "status": "VALID",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "IDENTITY-DOCUMENT-0093",
+   "person_id": "PERSON-0064",
+   "document_type": "NATIONAL_ID",
+   "document_ref": "DOC-0184",
+   "issued_date": "2025-06-01",
+   "status": "VALID",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "IDENTITY-DOCUMENT-0094",
+   "person_id": "PERSON-0065",
+   "document_type": "NATIONAL_ID",
+   "document_ref": "DOC-0185",
+   "issued_date": "2025-06-01",
+   "status": "LOST",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "IDENTITY-DOCUMENT-0095",
+   "person_id": "PERSON-0067",
+   "document_type": "NATIONAL_ID",
+   "document_ref": "DOC-0186",
+   "issued_date": "2025-06-01",
+   "status": "VALID",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "IDENTITY-DOCUMENT-0096",
+   "person_id": "PERSON-0068",
+   "document_type": "NATIONAL_ID",
+   "document_ref": "DOC-0187",
+   "issued_date": "2025-06-01",
+   "status": "VALID",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "IDENTITY-DOCUMENT-0157",
+   "person_id": "PERSON-0061",
+   "document_type": "PASSPORT",
+   "document_ref": "PASSPORT-0157",
+   "issued_date": "2025-09-01",
+   "expired_date": "2035-09-01",
+   "status": "LOST",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "IDENTITY-DOCUMENT-0160",
+   "person_id": "PERSON-0064",
+   "document_type": "PASSPORT",
+   "document_ref": "PASSPORT-0160",
+   "issued_date": "2025-09-01",
+   "expired_date": "2035-09-01",
+   "status": "LOST",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "IDENTITY-DOCUMENT-0174",
+   "person_id": "PERSON-0067",
+   "document_type": "PASSPORT",
+   "document_ref": "PASSPORT-0174",
+   "issued_date": "2025-09-01",
+   "expired_date": "2035-09-01",
+   "status": "LOST",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "IDENTITY-DOCUMENT-0175",
+   "person_id": "PERSON-0068",
+   "document_type": "PASSPORT",
+   "document_ref": "PASSPORT-0175",
+   "issued_date": "2025-09-01",
+   "expired_date": "2035-09-01",
+   "status": "LOST",
+   "source_owner_id": "ORGANIZATION-0001"
   }
  ]
 }

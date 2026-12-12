@@ -3,31 +3,40 @@
 **Before you start:** check `mvp/.env` has the CamDX sandbox token. Run `python run.py`, open
 http://localhost:8000 in Chrome or Edge, make the window full screen (F11), press **Reset demo**.
 
-Sample PIN everywhere: **246810**
+Sample PIN everywhere: **246810**. **Press Reset demo before each scenario.** The scenarios share
+birth notices, so an open request from one can change what the next one shows.
+
+## The four accounts
+
+| # | Account | Birth notice | What it shows |
+|---|---|---|---|
+| 1 | **CHAN Vichet** | `BIRTH-NOTICE-9001` (new baby, team mock) | Normal: parents, IDs and marriage all from MOI. No gaps, certificate straight away |
+| 2 | **OUK Kosal** | `BIRTH-NOTICE-0007` (sandbox) | Missing info: MOI has no marriage record, parent uploads it |
+| 3 | **SENG Raksmey** | `BIRTH-NOTICE-0007` (Kosal's child) | Wrong child: MOI finds the notice is not hers and releases nothing |
+| 4 | **TEP Socheata** | `BIRTH-NOTICE-9002` (new baby, team mock) | Baby not named yet: after the check, the commune asks the parent for the name |
+
+## Main run
 
 | Time | Do | Say |
 |---|---|---|
 | 0:00 | Slide | The problem: several documents, repeat visits |
-| 0:45 | Phone: **OUK Kosal** → PIN → **Confirm identity** | "Kosal just had a baby. He signs in with CamDigiKey, simulated here." |
-| 1:15 | **New request** → **My birth notices** → **Review request** → tick the box → **Approve with PIN** → PIN → **Approve** | "One approval. He sees exactly what will be shared." |
-| 1:45 | Officer: open the case → **Run duplicate check** → **Fetch from MOI** | "The commune asks MOI through CamDX: no birth record exists. Then a 5-minute, one-use token, and MOI answers." Point at the **CamDX sandbox** lines in the log: "these are live calls to the organisers' sandbox." |
-| 2:30 | Point at the certificate data, then the phone | "Father, child and ID come from MOI. The pink stars are our mock data where the sandbox has gaps. MOI has no marriage record, so Kosal is asked for that one item. Nothing else." |
-| 2:45 | Phone: **Send sample certificate**. Officer: **Accept document** → tick the box → **Issue certificate(s)** | "Kosal visits once, with this code." |
-| 3:30 | Officer: **Replay used token** → click the red log line | "If someone steals that token and tries again, MOI refuses." |
+| 0:45 | Phone: **CHAN Vichet** → PIN → **Confirm identity** → **New request** → **My birth notices** → **Review request** → tick → **Approve with PIN** → PIN → **Approve** | "One approval. He sees exactly what will be shared." |
+| 1:15 | Officer: open the case → **Run duplicate check** → **Fetch from MOI** → tick → **Issue certificate(s)** | "The commune asks MOI through CamDX. Everything is there: parents, IDs, marriage. Certificate issued, one visit." Point at the **CamDX sandbox** lines in the log |
+| 1:45 | Phone: **New request** for the same number again. Officer: **Run duplicate check** | "Ask twice and the commune sees a certificate already exists." |
+| 2:15 | **Reset demo** → **OUK Kosal** → request → officer: check → fetch | "MOI has no marriage record, so Kosal is asked for that one item." |
+| 2:45 | Phone: **Send sample certificate**. Officer: **Accept** → tick → **Issue certificate(s)** | "Only the missing piece, nothing else." |
+| 3:15 | **Reset demo** → **TEP Socheata** → request → officer: check → fetch. Phone: type the name → **Send name for review**. Officer: **Accept** → issue | "The baby had no name on the birth notice. The parent names her later; the officer reviews it." |
 | 4:00 | Slides | What is built, what is simulated, impact, how it rolls out |
 
 ## If a judge asks to see more
 
 | Ask | Show |
 |---|---|
-| "What if it is not their child?" | Reset → **MAO Socheata** → **Another family's child** → approve → officer checks and fetches → MOI releases nothing |
+| "What if it is not their child?" | Reset → **SENG Raksmey** → **My birth notices** (Kosal's number) → approve → officer checks and fetches → MOI releases nothing |
 | "A made-up number?" | Any parent → **A made-up number** → same refusal, same wording |
-| "What about a second certificate?" | Reset → **MAO Socheata** → **My birth notices** → approve → duplicate check finds her child's MOI birth record |
+| "Stolen token?" | After any fetch: officer **Replay used token** → click the red log line |
 | "Can the parent change their mind?" | Approve, then **Withdraw approval** before the officer fetches |
 | "Khmer?" | The **ខ្មែរ** button |
-
-The sandbox has only one family whose child is not registered yet (Kosal), so the full path
-works once per **Reset demo**.
 
 ## If something goes wrong
 

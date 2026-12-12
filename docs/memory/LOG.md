@@ -70,3 +70,11 @@
   `BIRTH-NOTICE-0007`, not the dataset's `DEMO-` form). `data/sandbox_copy.json` matches the live
   records exactly. Full officer flow run in Edge against the live sandbox: all 6 sandbox calls 200.
   Token found in no log, page or server output.
+
+## 2026-12-12: four demo scenarios, unnamed baby
+- Built D27. Team mock births 9001/9002 for real sandbox couples; `data/sandbox_copy.json` refreshed
+  from live replies. 57 tests pass. All four scenarios run live against the sandbox; name form and
+  officer review checked in Edge.
+- Found: scenario 3 shows "Already requested" instead of "Not verified" if Kosal's request for the
+  same number is still open. Demo script now says Reset before each scenario. See OPEN.
+- Broke: nothing.

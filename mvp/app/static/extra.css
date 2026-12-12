@@ -82,3 +82,8 @@ a.switcher { text-decoration: none; color: inherit; }
 .embedded.officer-view .office-select select { width: auto; }
 .pinpad .pin-input { width: 100%; border: 1px solid #b9cbc0; border-radius: 10px; background: #fff; padding: 8px; text-align: center; letter-spacing: .5em; font-size: 1.2rem; }
 .stats { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
+
+/* Baby's name given by the parent */
+.name-request .field { display: grid; gap: 6px; margin: 12px 0; }
+.name-request input { width: 100%; min-width: 0; }
+.source.parent { color: #176448; background: #e4f2e9; border-color: #b3d9bf; }

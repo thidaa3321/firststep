@@ -25,27 +25,51 @@ const OFFLINE_DATA = {
  ],
  "personas": [
   {
+   "ref": "PERSON-0067",
+   "name": "CHAN Vichet",
+   "kh": "ចាន់ វិចិត្រ",
+   "story": [
+    "1 · Normal: all records in MOI",
+    "១ · ធម្មតា៖ ទិន្នន័យពេញលេញ"
+   ],
+   "tracking": [
+    "BIRTH-NOTICE-9001"
+   ]
+  },
+  {
    "ref": "PERSON-0007",
    "name": "OUK Kosal",
    "kh": "អ៊ុក កុសល",
    "story": [
-    "New baby, no marriage record",
-    "កូនទើបកើត គ្មានកំណត់ត្រាអាពាហ៍ពិពាហ៍"
+    "2 · Missing info: no marriage record",
+    "២ · ខ្វះព័ត៌មាន៖ គ្មានកំណត់ត្រាអាពាហ៍ពិពាហ៍"
    ],
    "tracking": [
     "BIRTH-NOTICE-0007"
    ]
   },
   {
-   "ref": "PERSON-0001",
-   "name": "MAO Socheata",
-   "kh": "ម៉ៅ សុជាតា",
+   "ref": "PERSON-0061",
+   "name": "SENG Raksmey",
+   "kh": "សេង រស្មី",
    "story": [
-    "Child already has a certificate",
-    "កូនមានសំបុត្រកំណើតរួចហើយ"
+    "3 · Wrong child: another family's number",
+    "៣ · កូនខុស៖ លេខរបស់គ្រួសារផ្សេង"
    ],
    "tracking": [
-    "BIRTH-NOTICE-0001"
+    "BIRTH-NOTICE-0007"
+   ]
+  },
+  {
+   "ref": "PERSON-0064",
+   "name": "TEP Socheata",
+   "kh": "ទេព សុជាតា",
+   "story": [
+    "4 · Baby not named yet",
+    "៤ · ទារកមិនទាន់មានឈ្មោះ"
+   ],
+   "tracking": [
+    "BIRTH-NOTICE-9002"
    ]
   }
  ],
@@ -65,6 +89,7 @@ const OFFLINE_DATA = {
       "time_of_birth": null,
       "place_of_birth": null,
       "birth_weight_g": null,
+      "source": "moi",
       "added_by_team": []
      }
     ],
@@ -105,6 +130,7 @@ const OFFLINE_DATA = {
       "time_of_birth": "07:40",
       "place_of_birth": "Tonle Bassac community clinic (FACILITY-0001)",
       "birth_weight_g": 3150,
+      "source": "moi",
       "added_by_team": [
        "time_of_birth",
        "place_of_birth",
@@ -153,6 +179,269 @@ const OFFLINE_DATA = {
      "kh": "សំបុត្រអាពាហ៍ពិពាហ៍"
     }
    ]
+  },
+  {
+   "tracking": "BIRTH-NOTICE-0008",
+   "parent_id": "PERSON-0061",
+   "guardian_id": null,
+   "data": {
+    "children": [
+     {
+      "tracking": "BIRTH-NOTICE-0008",
+      "child_name": "SENG Chantha",
+      "child_name_kh": "សេង ចាន់ថា",
+      "sex": "Female",
+      "date_of_birth": "2022-11-05",
+      "time_of_birth": null,
+      "place_of_birth": null,
+      "birth_weight_g": null,
+      "source": "moi",
+      "added_by_team": []
+     }
+    ],
+    "parents": [
+     {
+      "role": "mother",
+      "name": "SENG Raksmey",
+      "name_kh": "សេង រស្មី",
+      "date_of_birth": "1986-12-31",
+      "nationality": null,
+      "id_number": null,
+      "address": null,
+      "source": "moi",
+      "added_by_team": []
+     }
+    ]
+   },
+   "gaps": [
+    {
+     "code": "marriage_certificate",
+     "label": "Marriage certificate",
+     "kh": "សំបុត្រអាពាហ៍ពិពាហ៍"
+    }
+   ]
+  },
+  {
+   "tracking": "BIRTH-NOTICE-0009",
+   "parent_id": "PERSON-0064",
+   "guardian_id": null,
+   "data": {
+    "children": [
+     {
+      "tracking": "BIRTH-NOTICE-0009",
+      "child_name": "TEP Bunthoeun",
+      "child_name_kh": "ទេព ប៊ុនធឿន",
+      "sex": "Male",
+      "date_of_birth": "2026-09-14",
+      "time_of_birth": null,
+      "place_of_birth": null,
+      "birth_weight_g": null,
+      "source": "moi",
+      "added_by_team": []
+     }
+    ],
+    "parents": [
+     {
+      "role": "mother",
+      "name": "TEP Socheata",
+      "name_kh": "ទេព សុជាតា",
+      "date_of_birth": "1984-06-27",
+      "nationality": "Cambodian",
+      "id_number": "DOC-0184",
+      "address": "Tonle Bassac, Phnom Penh",
+      "source": "moi",
+      "added_by_team": [
+       "nationality",
+       "address"
+      ]
+     }
+    ]
+   },
+   "gaps": [
+    {
+     "code": "marriage_certificate",
+     "label": "Marriage certificate",
+     "kh": "សំបុត្រអាពាហ៍ពិពាហ៍"
+    }
+   ]
+  },
+  {
+   "tracking": "BIRTH-NOTICE-0010",
+   "parent_id": "PERSON-0067",
+   "guardian_id": null,
+   "data": {
+    "children": [
+     {
+      "tracking": "BIRTH-NOTICE-0010",
+      "child_name": "CHAN Malis",
+      "child_name_kh": "ចាន់ ម្លិះ",
+      "sex": "Female",
+      "date_of_birth": "2023-06-29",
+      "time_of_birth": null,
+      "place_of_birth": null,
+      "birth_weight_g": null,
+      "source": "moi",
+      "added_by_team": []
+     }
+    ],
+    "parents": [
+     {
+      "role": "father",
+      "name": "CHAN Vichet",
+      "name_kh": "ចាន់ វិចិត្រ",
+      "date_of_birth": "1990-10-22",
+      "nationality": "Cambodian",
+      "id_number": "DOC-0186",
+      "address": "Tonle Bassac, Phnom Penh",
+      "source": "moi",
+      "added_by_team": [
+       "nationality",
+       "address"
+      ]
+     }
+    ]
+   },
+   "gaps": [
+    {
+     "code": "marriage_certificate",
+     "label": "Marriage certificate",
+     "kh": "សំបុត្រអាពាហ៍ពិពាហ៍"
+    }
+   ]
+  },
+  {
+   "tracking": "BIRTH-NOTICE-9001",
+   "parent_id": "PERSON-0067",
+   "guardian_id": null,
+   "data": {
+    "children": [
+     {
+      "tracking": "BIRTH-NOTICE-9001",
+      "child_name": "CHAN Sreypich",
+      "child_name_kh": "ចាន់ ស្រីពេជ្រ",
+      "sex": "Female",
+      "date_of_birth": "2026-12-05",
+      "time_of_birth": "10:15",
+      "place_of_birth": "Tonle Bassac community clinic (FACILITY-0001)",
+      "birth_weight_g": 3280,
+      "source": "team",
+      "added_by_team": [
+       "child_name",
+       "sex",
+       "date_of_birth",
+       "time_of_birth",
+       "place_of_birth",
+       "birth_weight_g"
+      ]
+     }
+    ],
+    "parents": [
+     {
+      "role": "mother",
+      "name": "LY Socheata",
+      "name_kh": "លី សុជាតា",
+      "date_of_birth": "1990-05-08",
+      "nationality": "Cambodian",
+      "id_number": "DOC-0187",
+      "address": "Tonle Bassac, Phnom Penh",
+      "source": "moi",
+      "added_by_team": [
+       "nationality",
+       "address"
+      ]
+     },
+     {
+      "role": "father",
+      "name": "CHAN Vichet",
+      "name_kh": "ចាន់ វិចិត្រ",
+      "date_of_birth": "1990-10-22",
+      "nationality": "Cambodian",
+      "id_number": "DOC-0186",
+      "address": "Tonle Bassac, Phnom Penh",
+      "source": "moi",
+      "added_by_team": [
+       "nationality",
+       "address"
+      ]
+     }
+    ],
+    "marriage": {
+     "certificate_no": "CERT-3002",
+     "date": "2015-12-27"
+    }
+   },
+   "gaps": []
+  },
+  {
+   "tracking": "BIRTH-NOTICE-9002",
+   "parent_id": "PERSON-0064",
+   "guardian_id": null,
+   "data": {
+    "children": [
+     {
+      "tracking": "BIRTH-NOTICE-9002",
+      "child_name": null,
+      "child_name_kh": null,
+      "sex": "Male",
+      "date_of_birth": "2026-12-06",
+      "time_of_birth": "21:05",
+      "place_of_birth": "Tonle Bassac community clinic (FACILITY-0001)",
+      "birth_weight_g": 2990,
+      "source": "team",
+      "added_by_team": [
+       "child_name",
+       "sex",
+       "date_of_birth",
+       "time_of_birth",
+       "place_of_birth",
+       "birth_weight_g"
+      ]
+     }
+    ],
+    "parents": [
+     {
+      "role": "mother",
+      "name": "TEP Socheata",
+      "name_kh": "ទេព សុជាតា",
+      "date_of_birth": "1984-06-27",
+      "nationality": "Cambodian",
+      "id_number": "DOC-0184",
+      "address": "Tonle Bassac, Phnom Penh",
+      "source": "moi",
+      "added_by_team": [
+       "nationality",
+       "address"
+      ]
+     },
+     {
+      "role": "father",
+      "name": "MEAS Sopheak",
+      "name_kh": "មាស សុភ័ក្ត្រ",
+      "date_of_birth": "1989-02-07",
+      "nationality": "Cambodian",
+      "id_number": "TEAM-DOC-0065",
+      "address": "Tonle Bassac, Phnom Penh",
+      "source": "moi",
+      "added_by_team": [
+       "nationality",
+       "id_number",
+       "address"
+      ]
+     }
+    ],
+    "marriage": {
+     "certificate_no": "CERT-3001",
+     "date": "2015-06-30"
+    }
+   },
+   "gaps": [
+    {
+     "code": "child_name:BIRTH-NOTICE-9002",
+     "tracking": "BIRTH-NOTICE-9002",
+     "label": "Baby's name",
+     "kh": "ឈ្មោះទារក"
+    }
+   ]
   }
  ],
  "certificates": [
@@ -160,6 +449,26 @@ const OFFLINE_DATA = {
    "tracking": "BIRTH-NOTICE-0001",
    "certificate_no": "CERT-0001",
    "commune": "tonle-bassac"
+  },
+  {
+   "tracking": "BIRTH-NOTICE-0002",
+   "certificate_no": "CERT-0002",
+   "commune": "tonle-bassac"
+  },
+  {
+   "tracking": "BIRTH-NOTICE-0008",
+   "certificate_no": "CERT-2001",
+   "commune": "GEO-AREA-0008"
+  },
+  {
+   "tracking": "BIRTH-NOTICE-0009",
+   "certificate_no": "CERT-2002",
+   "commune": "GEO-AREA-0010"
+  },
+  {
+   "tracking": "BIRTH-NOTICE-0010",
+   "certificate_no": "CERT-2003",
+   "commune": "GEO-AREA-0012"
   }
  ]
 };

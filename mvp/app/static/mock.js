@@ -4,7 +4,7 @@
 "use strict";
 
 const MockApi = (() => {
-  const KEY = "firststeps-offline";
+  const KEY = "firststeps-offline-v2";
   const D = typeof OFFLINE_DATA === "undefined" ? null : OFFLINE_DATA;
   let memory = null;
 
@@ -43,7 +43,7 @@ const MockApi = (() => {
   const officerView = (c) => ({
     request_id: c.id, reference: c.reference, commune: c.commune, tracking_numbers: c.tracking_numbers,
     status: c.status, created_at: c.created_at, registry_check: c.registry_check, data: c.data,
-    gaps: c.gaps, uploads: c.uploads, certificates: c.certificates, pickup_code: c.pickup_code,
+    gaps: c.gaps, uploads: c.uploads, names: c.names, certificates: c.certificates, pickup_code: c.pickup_code,
     replay: c.replay, can_replay: c.released,
   });
 
@@ -52,9 +52,10 @@ const MockApi = (() => {
     const notices = c.tracking_numbers.map((n) => D.notices.find((x) => x.tracking === n));
     if (notices.some((n) => !n || ![n.parent_id, n.guardian_id].includes(c.parent_ref))) return null;
     const first = notices[0];
+    const names = notices.flatMap((n) => n.gaps.filter((g) => g.code.startsWith("child_name:")));
     return {
       data: { ...first.data, children: notices.flatMap((n) => n.data.children || []) },
-      gaps: first.gaps,
+      gaps: [...names, ...first.gaps.filter((g) => !g.code.startsWith("child_name:"))],
     };
   }
 
@@ -98,13 +99,20 @@ const MockApi = (() => {
       c.replay = { at: now(), refused: true, code: "token_already_used" };
       log(state, me, "moi", "REPLAY of a used token", "/moi/release", 409, { code: "token_already_used" });
     } else if (action === "review") {
-      c.uploads.forEach((u) => { if (u.state === "to_review") u.state = body.accept ? "accepted" : "rejected"; });
+      const uploads = c.uploads.filter((u) => u.state === "to_review");
+      const names = Object.values(c.names).filter((n) => n.state === "to_review");
+      if (c.status !== "review" || !(uploads.length || names.length)) fail("out_of_date");
+      [...uploads, ...names].forEach((u) => { u.state = body.accept ? "accepted" : "rejected"; });
       if (body.accept) c.events.push({ code: "accepted", at: now() });
-      else { c.missing_items = c.gaps.map((g) => g.code); move(c, "missing"); }
+      else { c.missing_items = [...uploads.map((u) => u.item), ...names.map((n) => "child_name:" + n.tracking)]; move(c, "missing"); }
       tell(body.accept ? "accepted" : "missing");
     } else if (action === "issue") {
-      if (c.status !== "review" || c.uploads.some((u) => u.state === "to_review")) fail("review_needed");
-      c.certificates = c.tracking_numbers.map((n) => ({ tracking: n, certificate_no: "SIM-BC-2026-" + random().slice(0, 4), commune: c.commune }));
+      const accepted = new Set([...c.uploads.filter((u) => u.state === "accepted").map((u) => u.item),
+        ...Object.values(c.names).filter((n) => n.state === "accepted").map((n) => "child_name:" + n.tracking)]);
+      if (c.status !== "review" || c.gaps.some((g) => !accepted.has(g.code))) fail("review_needed");
+      if (D.certificates.concat(state.cases.flatMap((x) => x.certificates)).some((x) => c.tracking_numbers.includes(x.tracking))) fail("already_issued");
+      c.certificates = c.tracking_numbers.map((n) => ({ tracking: n, certificate_no: "SIM-BC-2026-" + random().slice(0, 4), commune: c.commune,
+        child_name: c.names[n] ? c.names[n].surname + " " + c.names[n].given_name : c.data.children.find((x) => x.tracking === n).child_name }));
       c.pickup_code = random();
       tell("ready");
       move(c, "ready");
@@ -138,13 +146,13 @@ const MockApi = (() => {
       const mine = state.cases.filter((c) => c.parent_ref === state.parent);
       if (parts.length === 2 && method === "GET") return mine.slice().reverse().map(parentView);
       if (parts.length === 2) {
-        if (mine.some((c) => c.commune === body.commune_id && !["withdrawn", "duplicate", "conflict", "rejected"].includes(c.status)
+        if (mine.some((c) => c.commune === body.commune_id && ["received", "checked", "review", "missing"].includes(c.status)
           && c.tracking_numbers.some((n) => body.tracking_numbers.includes(n)))) fail("already_open");
         const c = {
           id: random() + random(), reference: "FS-" + random(), parent_ref: state.parent, commune: body.commune_id,
           tracking_numbers: body.tracking_numbers, status: "received", released: false, missing_items: [], pickup_code: null,
           created_at: now(), events: [{ code: "received", at: now() }], registry_check: null, data: null, gaps: [],
-          uploads: [], certificates: [], replay: null, order: state.cases.length,
+          uploads: [], names: {}, certificates: [], replay: null, order: state.cases.length,
         };
         state.cases.push(c);
         log(state, "firststeps", "commune:" + c.commune, "New case", "/commune/cases", 202);
@@ -157,10 +165,25 @@ const MockApi = (() => {
         log(state, "firststeps", "commune:" + c.commune, "Approval withdrawn", `/commune/cases/${c.id}/withdrawn`, 204);
       }
       if (parts[3] === "uploads") {
-        c.uploads.push({ item: body.get("item"), name: body.get("file").name, state: "to_review" });
-        c.missing_items = [];
-        move(c, "review", "uploaded");
+        const item = body.get("item");
+        if (c.status !== "missing" || item !== "marriage_certificate" || !c.missing_items.includes(item)) fail("out_of_date");
+        c.uploads.push({ item, name: body.get("file").name, state: "to_review" });
+        c.missing_items = c.missing_items.filter((m) => m !== item);
+        move(c, c.missing_items.length ? "missing" : "review", "uploaded");
         log(state, "firststeps", "commune:" + c.commune, "Forward uploaded document", `/commune/cases/${c.id}/uploads`, 202);
+      }
+      if (parts[3] === "child-name") {
+        const item = "child_name:" + body.tracking;
+        if (c.status !== "missing" || !c.missing_items.includes(item)) fail("out_of_date");
+        const clean = (v) => {
+          const n = typeof v === "string" ? v.trim().normalize("NFC") : "";
+          if (!n || [...n].length > 100 || !/\p{L}/u.test(n) || !/^[\p{L}\p{M} ’'\-។]+$/u.test(n)) fail("bad_child_name");
+          return n;
+        };
+        c.names[body.tracking] = { tracking: body.tracking, surname: clean(body.surname), given_name: clean(body.given_name), state: "to_review" };
+        c.missing_items = c.missing_items.filter((m) => m !== item);
+        move(c, c.missing_items.length ? "missing" : "review", "name_submitted");
+        log(state, "firststeps", "commune:" + c.commune, "Forward baby's name from parent", `/commune/cases/${c.id}/child-name`, 202);
       }
       return parentView(c);
     }

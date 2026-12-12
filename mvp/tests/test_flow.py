@@ -86,10 +86,14 @@ def officer(commune="tonle-bassac"):
     return User("/commune/demo-login", {"commune": commune})
 
 
-# Sandbox people (organiser data). Kosal's child BIRTH-NOTICE-0007 is not registered yet;
-# Socheata's child BIRTH-NOTICE-0001 already has a MoI birth record.
-KOSAL, SOCHEATA = "PERSON-0007", "PERSON-0001"
-BOPHA, NARITH = "BIRTH-NOTICE-0007", "BIRTH-NOTICE-0001"
+# Demo accounts are sandbox people (organiser data):
+# 1 Vichet: new baby (team notice 9001), every record in MOI.
+# 2 Kosal: BIRTH-NOTICE-0007 is in the sandbox, no marriage record.
+# 3 Raksmey: enters someone else's number. Her own child (0008) is registered in MOI.
+# 4 Socheata (TEP): new baby (team notice 9002) without a name.
+VICHET, KOSAL, RAKSMEY, SOCHEATA = "PERSON-0067", "PERSON-0007", "PERSON-0061", "PERSON-0064"
+SREYPICH, BOPHA, RAKSMEYS_CHILD, UNNAMED = (
+    "BIRTH-NOTICE-9001", "BIRTH-NOTICE-0007", "BIRTH-NOTICE-0008", "BIRTH-NOTICE-9002")
 MADE_UP = "BIRTH-NOTICE-9999"
 
 
@@ -117,6 +121,106 @@ def sandbox_calls():
 
 
 # ------------------------------------------------------------- demo stories
+
+def test_1_vichet_complete_records_certificate_straight_away():
+    dad, clerk = parent(VICHET), officer()
+    rid = checked(dad, clerk, [SREYPICH])
+    case = clerk.post(f"/commune/cases/{rid}/fetch").json()
+    assert case["status"] == "review" and case["gaps"] == []
+    child = case["data"]["children"][0]
+    assert (child["child_name"], child["source"]) == ("CHAN Sreypich", "team")
+    # Both parents, both ID numbers and the marriage come from MOI.
+    assert {p["name"] for p in case["data"]["parents"]} == {"CHAN Vichet", "LY Socheata"}
+    assert all(p["source"] == "moi" and p["id_number"] and "id_number" not in p["added_by_team"]
+               for p in case["data"]["parents"])
+    assert case["data"]["marriage"]["certificate_no"] == "CERT-3002"
+    issued = clerk.post(f"/commune/cases/{rid}/issue").json()
+    assert issued["status"] == "ready" and issued["certificates"][0]["child_name"] == "CHAN Sreypich"
+    assert clerk.post(f"/commune/cases/{rid}/collect").json()["status"] == "collected"
+    assert [e["code"] for e in status_of(dad, rid)["events"]] == [
+        "received", "checked", "review", "ready", "collected"]
+
+
+def test_1b_requesting_the_same_child_again_is_caught_as_duplicate():
+    dad, clerk = parent(VICHET), officer()
+    rid = checked(dad, clerk, [SREYPICH])
+    clerk.post(f"/commune/cases/{rid}/fetch")
+    clerk.post(f"/commune/cases/{rid}/issue")
+    again = new_request(dad, [SREYPICH])
+    case = clerk.post(f"/commune/cases/{again}/duplicate-check").json()
+    assert case["status"] == "duplicate"
+    assert case["registry_check"]["results"][0]["outcome"] == "issued"
+    assert status_of(dad, again)["status"] == "duplicate"
+
+
+def test_4_unnamed_baby_parent_names_it_after_the_check():
+    mum, clerk = parent(SOCHEATA), officer()
+    rid = checked(mum, clerk, [UNNAMED])
+    path, submission = f"/commune/cases/{rid}", f"/api/requests/{rid}/child-name"
+    name = {"tracking": UNNAMED, "surname": "មាស", "given_name": "សុវណ្ណ"}
+    assert mum.post(submission, json=name).status_code == 409  # not asked yet
+    case = clerk.post(path + "/fetch").json()
+    assert case["status"] == "missing" and case["data"]["children"][0]["child_name"] is None
+    assert [g["code"] for g in case["gaps"]] == [f"child_name:{UNNAMED}"]
+    assert case["data"]["marriage"]["certificate_no"] == "CERT-3001"
+    sopheak = next(p for p in case["data"]["parents"] if p["role"] == "father")
+    assert sopheak["id_number"] == "TEAM-DOC-0065" and "id_number" in sopheak["added_by_team"]
+    assert status_of(mum, rid)["missing_items"] == [f"child_name:{UNNAMED}"]
+    assert clerk.post(path + "/issue").status_code == 409
+    # Only this parent, only this notice, only real names, only as a name (not a file).
+    assert parent(KOSAL).post(submission, json=name).status_code == 404
+    assert officer("bkk1").get(path).status_code == 404
+    assert mum.post(submission, json={**name, "tracking": BOPHA}).status_code == 409
+    assert mum.post(submission, json={**name, "surname": "123"}).status_code == 422
+    assert mum.post(submission, json={**name, "given_name": " "}).status_code == 422
+    assert mum.post(f"/api/requests/{rid}/uploads", data={"item": f"child_name:{UNNAMED}"},
+                    files={"file": ("x.pdf", PDF)}).status_code == 409
+    assert httpx.post(BASE + path + "/child-name", json=name).status_code == 403
+    assert mum.post(submission, json=name).json()["status"] == "review"
+    assert mum.post(submission, json=name).status_code == 409
+    assert clerk.post(path + "/issue").status_code == 409  # not reviewed yet
+    assert clerk.post(path + "/review", json={"accept": False}).json()["status"] == "missing"
+    assert mum.post(submission, json=name).status_code == 200
+    assert clerk.get(path).json()["names"][UNNAMED]["given_name"] == "សុវណ្ណ"
+    assert clerk.post(path + "/review", json={"accept": True}).status_code == 200
+    issued = clerk.post(path + "/issue").json()
+    assert issued["certificates"][0]["child_name"] == "មាស សុវណ្ណ"
+    assert issued["data"]["children"][0]["child_name"] is None  # the notice itself is unchanged
+    # FirstSteps and the exchange log never hold the name.
+    assert "សុវណ្ណ" not in json.dumps(status_of(mum, rid), ensure_ascii=False)
+    log = json.dumps(httpx.get(f"{BASE}/api/camdx-log").json(), ensure_ascii=False)
+    assert "សុវណ្ណ" not in log and UNNAMED not in log
+
+
+@pytest.mark.parametrize("name_first", [True, False])
+def test_missing_name_and_missing_document_together(monkeypatch, name_first):
+    from mocks import moi
+    monkeypatch.setattr(moi, "NEW_NOTICES", moi.NEW_NOTICES + [{
+        "id": "BIRTH-NOTICE-9003", "child_id": "TEAM-PERSON-0003", "parent_id": KOSAL,
+        "birth_date": "2026-12-06", "status": "REPORTED"}])
+    dad, clerk = parent(KOSAL), officer()
+    rid = checked(dad, clerk, [BOPHA, "BIRTH-NOTICE-9003"])
+    path = f"/commune/cases/{rid}"
+    assert clerk.post(path + "/fetch").json()["status"] == "missing"
+
+    def name():
+        return dad.post(f"/api/requests/{rid}/child-name",
+                        json={"tracking": "BIRTH-NOTICE-9003", "surname": "Ouk", "given_name": "Dara"})
+
+    def document():
+        return dad.post(f"/api/requests/{rid}/uploads", data={"item": "marriage_certificate"},
+                        files={"file": ("x.pdf", PDF)})
+    actions = [name, document] if name_first else [document, name]
+    for i, action in enumerate(actions):
+        response = action()
+        assert response.status_code == 200, response.text
+        assert response.json()["status"] == ("review" if i == 1 else "missing")
+        assert clerk.get(path).json()["status"] == response.json()["status"]
+        assert clerk.post(path + "/issue").status_code == 409
+    assert clerk.post(path + "/review", json={"accept": True}).status_code == 200
+    issued = clerk.post(path + "/issue").json()
+    assert [c["child_name"] for c in issued["certificates"]] == ["OUK Bopha", "Ouk Dara"]
+
 
 def test_kosal_gets_certificate_after_sending_marriage_certificate():
     dad, clerk = parent(KOSAL), officer()
@@ -186,12 +290,12 @@ def test_officer_can_send_a_document_back():
 
 
 def test_child_registered_in_moi_is_caught():
-    mum, clerk = parent(SOCHEATA), officer()
-    rid = new_request(mum, [NARITH])
+    mum, clerk = parent(RAKSMEY), officer()
+    rid = new_request(mum, [RAKSMEYS_CHILD])
     case = clerk.post(f"/commune/cases/{rid}/duplicate-check").json()
     assert case["status"] == "duplicate"
     assert case["registry_check"]["results"][0] == {
-        "tracking": NARITH, "outcome": "issued", "commune": "tonle-bassac"}
+        "tracking": RAKSMEYS_CHILD, "outcome": "issued", "commune": "GEO-AREA-0008"}  # MOI area
     assert status_of(mum, rid)["status"] == "duplicate"
     assert clerk.post(f"/commune/cases/{rid}/fetch").status_code == 409
 
@@ -211,7 +315,7 @@ def test_same_child_requested_at_two_communes():
     assert result["status"] == "conflict"
 
 
-@pytest.mark.parametrize("who,number", [(SOCHEATA, BOPHA), (KOSAL, MADE_UP)])
+@pytest.mark.parametrize("who,number", [(RAKSMEY, BOPHA), (KOSAL, MADE_UP), (KOSAL, UNNAMED)])
 def test_not_your_child_and_unknown_number_look_the_same(who, number):
     user, clerk = parent(who), officer()
     rid = checked(user, clerk, [number])
@@ -296,7 +400,7 @@ def test_token_cannot_be_changed():
     head, body, signature = get_token(rid).split(".")
     import base64
     claims = json.loads(base64.urlsafe_b64decode(body + "=="))
-    claims["trk"] = [NARITH]  # the commune tries to add someone else's child
+    claims["trk"] = [RAKSMEYS_CHILD]  # the commune tries to add someone else's child
     forged = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
     assert release(rid, f"{head}.{forged}.{signature}").json() == {"code": "token_invalid"}
 
@@ -370,7 +474,7 @@ def test_browser_cannot_pretend_to_be_an_institution(path, body):
 
 def test_parent_sees_only_their_own_requests():
     rid = new_request(parent(KOSAL), [BOPHA])
-    stranger = parent(SOCHEATA)
+    stranger = parent(RAKSMEY)
     assert stranger.get(f"/api/requests/{rid}").status_code == 404
     assert stranger.get("/api/requests").json() == []
     assert stranger.post(f"/api/requests/{rid}/withdraw").status_code == 404

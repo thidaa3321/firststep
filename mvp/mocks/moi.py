@@ -9,7 +9,10 @@ What is ours and what is theirs:
 - Birth notices, people, ID documents, birth and marriage records: read live from
   the CamDX sandbox, MoI routes only.
 - Fields the sandbox does not hold (mother, time and weight at birth, nationality,
-  address): data/moi_supplement.json, invented by the team, marked "added by team".
+  address), and new births for real sandbox couples: data/moi_supplement.json,
+  invented by the team, marked "added by team".
+- A birth notice without a child's name is released with a "child_name:<notice>" gap:
+  the parent may name the baby later, and the commune asks them for it.
 """
 import threading
 import uuid
@@ -33,6 +36,7 @@ _started_at = now()
 MOI = "/moi/open-api/v1"
 SUPPLEMENT_NOTICES = config.SUPPLEMENT["birth_notices"]
 SUPPLEMENT_PEOPLE = config.SUPPLEMENT["people"]
+NEW_NOTICES = config.SUPPLEMENT["new_birth_notices"]
 SEX = {"F": "Female", "M": "Male"}
 ME = "moi"
 
@@ -57,7 +61,8 @@ def _with_supplement(value, key: str, extra: dict, added: list):
 def _child(notice: dict) -> dict:
     extra = SUPPLEMENT_NOTICES.get(notice["id"], {})
     person = _person(notice["child_id"]) or {}
-    added: list = []
+    team = bool(notice.get("team_record"))
+    added: list = ["child_name", "sex", "date_of_birth"] if team else []
     return {
         "tracking": notice["id"],
         "child_name": person.get("full_name"),
@@ -67,6 +72,7 @@ def _child(notice: dict) -> dict:
         "time_of_birth": _with_supplement(None, "time_of_birth", extra, added),
         "place_of_birth": _with_supplement(None, "place_of_birth", extra, added),
         "birth_weight_g": _with_supplement(None, "birth_weight_g", extra, added),
+        "source": "team" if team else "moi",
         "added_by_team": added,
     }
 
@@ -134,6 +140,10 @@ def _release(notices: list, fields: list) -> tuple[dict, list]:
                 parent_ids.append(person_id)
     if "birth_notice" in fields:
         data["children"] = [_child(n) for n in notices]
+        for child in data["children"]:
+            if not (child["child_name"] or "").strip():
+                gaps.append({"code": f"child_name:{child['tracking']}", "tracking": child["tracking"],
+                             "label": "Baby's name", "kh": "ឈ្មោះទារក"})
     if "parent_identity" in fields:
         parents = [p for p in (_parent(i) for i in parent_ids) if p]
         data["parents"] = sorted(parents, key=lambda p: p["role"], reverse=True)
@@ -185,8 +195,9 @@ def release(body: Release, request: Request):
     tracking = claims.get("trk") or []
     listed = sandbox.get_list(f"{MOI}/people/{parent_id}/birth-notices",
                               caller=ME, label="MOI: parent's birth notices") if parent_id else []
+    listed += [{**n, "team_record": True} for n in NEW_NOTICES]
     mine = {n["id"]: n for n in listed
-            if parent_id in (n.get("parent_id"), n.get("guardian_id"))}
+            if parent_id and parent_id in (n.get("parent_id"), n.get("guardian_id"))}
     if not tracking or any(number not in mine for number in tracking):
         raise ApiError(404, "notice_not_verified")
 

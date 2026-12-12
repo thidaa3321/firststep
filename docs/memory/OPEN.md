@@ -30,6 +30,12 @@ Not built (decided to skip): rate limits, commune kill switch, HTTPS, officer pa
 
 ## Open, not blocking the MVP
 
+- **Privacy gap (decide):** the commune's duplicate check runs before MOI checks that the child is
+  the parent's. So a stranger who enters another family's number sees "Already issued" or
+  "Already requested", not "Not verified". That tells them the number is real, which breaks the
+  rule "same message for not found and not your child". Possible fix: show the parent a neutral
+  status for duplicate/conflict, or let MOI check ownership first.
+
 - Real MOI: does it hold both parents on a birth notice, nationality and address?
 - Sandbox has one unregistered family, so the full demo path works once per reset.
 - After an officer verifies a missing document, record it in the registry so no parent supplies it twice (planned, not built).

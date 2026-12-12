@@ -1,6 +1,7 @@
 """Small helpers shared by FirstSteps and the mocks."""
 import secrets
 import time
+import unicodedata
 from datetime import datetime, timezone
 
 from fastapi import Request
@@ -45,3 +46,22 @@ def require_app_header(request: Request) -> None:
 
 def same_secret(a: str, b: str) -> bool:
     return secrets.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
+
+
+class ChildName(Strict):
+    """A name the parent gives an unnamed baby. Letters (any script), marks, spaces, - ' only."""
+    tracking: str
+    surname: str
+    given_name: str
+
+    def clean(self) -> dict:
+        result = {}
+        for key in ("surname", "given_name"):
+            value = unicodedata.normalize("NFC", getattr(self, key).strip())
+            if (not 1 <= len(value) <= 100
+                    or not any(unicodedata.category(c).startswith("L") for c in value)
+                    or any(not (unicodedata.category(c)[0] in "LM" or c in " -\u2019'\u17d4")
+                           for c in value)):
+                raise ApiError(422, "bad_child_name")
+            result[key] = value
+        return {"tracking": self.tracking, **result}

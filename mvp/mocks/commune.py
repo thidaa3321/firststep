@@ -12,7 +12,7 @@ from fastapi import APIRouter, File, Form, Request, Response, UploadFile
 from pydantic import BaseModel
 
 from app import camdx, config, sandbox, signing
-from app.common import (ApiError, Strict, now, now_iso, require_app_header,
+from app.common import (ApiError, ChildName, Strict, now, now_iso, require_app_header,
                         require_demo_mode, same_secret)
 
 router = APIRouter(prefix="/commune")
@@ -63,7 +63,7 @@ def new_case(body: NewCase, request: Request):
         "tracking_numbers": body.tracking_numbers, "commune": body.commune,
         "status": "received", "created_at": now_iso(), "order": len(_cases),
         "registry_check": None, "data": None, "gaps": [], "uploads": [],
-        "used_token": None, "certificates": [], "replay": None,
+        "used_token": None, "certificates": [], "replay": None, "names": {},
     }
     return {"accepted": True}
 
@@ -79,18 +79,44 @@ def withdrawn(request_id: str, request: Request):
 def receive_upload(request_id: str, request: Request, item: str = Form(...),
                    file: UploadFile = File(...)):
     _require_firststeps(request)
-    case = _cases.get(request_id)
-    if case is None or item not in [g["code"] for g in case["gaps"]]:
-        raise ApiError(404, "not_found")
-    content = file.file.read(config.MAX_UPLOAD_BYTES + 1)
-    if len(content) > config.MAX_UPLOAD_BYTES:
-        raise ApiError(422, "bad_file")
-    case["uploads"].append({
-        "item": item, "name": file.filename, "type": file.content_type,
-        "size": len(content), "state": "to_review", "content": content,
-    })
-    case["status"] = "review"
-    return {"accepted": True}
+    with _lock:
+        case = _cases.get(request_id)
+        if case is None:
+            raise ApiError(404, "not_found")
+        if (case["status"] != "missing" or item != "marriage_certificate"
+                or item not in _outstanding(case)):
+            raise ApiError(409, "out_of_date")
+        content = file.file.read(config.MAX_UPLOAD_BYTES + 1)
+        if len(content) > config.MAX_UPLOAD_BYTES:
+            raise ApiError(422, "bad_file")
+        case["uploads"].append({
+            "item": item, "name": file.filename, "type": file.content_type,
+            "size": len(content), "state": "to_review", "content": content,
+        })
+        case["status"] = "missing" if _outstanding(case) else "review"
+        return {"accepted": True}
+
+
+def _outstanding(case: dict) -> list:
+    """Missing items the parent has not sent yet (or that were sent back)."""
+    supplied = {u["item"] for u in case["uploads"] if u["state"] in ("accepted", "to_review")}
+    supplied |= {f"child_name:{t}" for t, n in case["names"].items()
+                 if n["state"] in ("accepted", "to_review")}
+    return [g["code"] for g in case["gaps"] if g["code"] not in supplied]
+
+
+@router.post("/cases/{request_id}/child-name", status_code=202)
+def receive_child_name(request_id: str, body: ChildName, request: Request):
+    _require_firststeps(request)
+    with _lock:
+        case = _cases.get(request_id)
+        if case is None:
+            raise ApiError(404, "not_found")
+        if case["status"] != "missing" or f"child_name:{body.tracking}" not in _outstanding(case):
+            raise ApiError(409, "out_of_date")
+        case["names"][body.tracking] = {**body.clean(), "state": "to_review"}
+        case["status"] = "missing" if _outstanding(case) else "review"
+        return {"accepted": True}
 
 
 # ---------------------------------------------------------------- officer sign-in (demo only)
@@ -302,15 +328,17 @@ def review_upload(request_id: str, body: Review, request: Request):
     with _lock:
         case = _case(request_id, _officer(request, write=True))
         waiting = [u for u in case["uploads"] if u["state"] == "to_review"]
-        if case["status"] != "review" or not waiting:
+        names = [n for n in case["names"].values() if n["state"] == "to_review"]
+        if case["status"] != "review" or not (waiting or names):
             raise ApiError(409, "out_of_date")
         if body.accept:
             _push_status(case, "accepted")
         else:
-            _push_status(case, "missing", missing_items=[u["item"] for u in waiting])
+            _push_status(case, "missing", missing_items=[u["item"] for u in waiting]
+                         + [f"child_name:{n['tracking']}" for n in names])
             case["status"] = "missing"
-        for upload in waiting:
-            upload["state"] = "accepted" if body.accept else "rejected"
+        for submission in waiting + names:
+            submission["state"] = "accepted" if body.accept else "rejected"
         return _view(case)
 
 
@@ -319,6 +347,7 @@ def issue(request_id: str, request: Request):
     with _lock:
         case = _case(request_id, _officer(request, write=True))
         accepted = {u["item"] for u in case["uploads"] if u["state"] == "accepted"}
+        accepted |= {f"child_name:{t}" for t, n in case["names"].items() if n["state"] == "accepted"}
         if (case["status"] != "review" or case["data"] is None
                 or any(g["code"] not in accepted for g in case["gaps"])):
             raise ApiError(409, "review_needed")
@@ -328,6 +357,13 @@ def issue(request_id: str, request: Request):
         new = [{"tracking": t, "certificate_no": f"SIM-BC-2026-{secrets.randbelow(10000):04d}",
                 "commune": case["commune"], "issued_on": now_iso()[:10]}
                for t in case["tracking_numbers"]]
+        for cert in new:
+            child = next(c for c in case["data"]["children"] if c["tracking"] == cert["tracking"])
+            name = case["names"].get(cert["tracking"])
+            cert["child_name"] = (f"{name['surname']} {name['given_name']}" if name
+                                  else child.get("child_name"))
+            if not cert["child_name"]:  # never a certificate without a name
+                raise ApiError(409, "review_needed")
         pickup = secrets.token_hex(3).upper()
         _push_status(case, "ready", pickup_code=pickup)
         _certificates.extend(new)

@@ -3,12 +3,29 @@
   "communes": {
     "tonle-bassac": "GEO-AREA-0003"
   },
+  "_new_birth_notices": "New babies for real sandbox couples. Every sandbox birth except BIRTH-NOTICE-0007 is already registered, so these stand in for births the hospital has just reported. Same shape as the sandbox BirthNotice. Numbers 9001+ stay clear of the sandbox's 0001-0031.",
+  "new_birth_notices": [
+    {"id": "BIRTH-NOTICE-9001", "child_id": "TEAM-PERSON-0002", "parent_id": "PERSON-0067", "facility_id": "FACILITY-0001", "birth_date": "2026-12-05", "notice_date": "2026-12-05", "area_id": "GEO-AREA-0003", "status": "REPORTED"},
+    {"id": "BIRTH-NOTICE-9002", "child_id": "TEAM-PERSON-0003", "parent_id": "PERSON-0064", "facility_id": "FACILITY-0001", "birth_date": "2026-12-06", "notice_date": "2026-12-06", "area_id": "GEO-AREA-0003", "status": "REPORTED"}
+  ],
   "birth_notices": {
     "BIRTH-NOTICE-0007": {
       "time_of_birth": "07:40",
       "birth_weight_g": 3150,
       "place_of_birth": "Tonle Bassac community clinic (FACILITY-0001)",
       "other_parent_id": "TEAM-PERSON-0001"
+    },
+    "BIRTH-NOTICE-9001": {
+      "time_of_birth": "10:15",
+      "birth_weight_g": 3280,
+      "place_of_birth": "Tonle Bassac community clinic (FACILITY-0001)",
+      "other_parent_id": "PERSON-0068"
+    },
+    "BIRTH-NOTICE-9002": {
+      "time_of_birth": "21:05",
+      "birth_weight_g": 2990,
+      "place_of_birth": "Tonle Bassac community clinic (FACILITY-0001)",
+      "other_parent_id": "PERSON-0065"
     }
   },
   "people": {
@@ -21,9 +38,23 @@
       "id_number": "TEAM-DOC-0001",
       "address": "Tonle Bassac, Phnom Penh"
     },
-    "PERSON-0007": {
-      "nationality": "Cambodian",
-      "address": "Tonle Bassac, Phnom Penh"
-    }
+    "TEAM-PERSON-0002": {
+      "full_name": "CHAN Sreypich",
+      "full_name_kh": "ចាន់ ស្រីពេជ្រ",
+      "dob": "2026-12-05",
+      "gender": "F"
+    },
+    "TEAM-PERSON-0003": {
+      "_note": "Baby not named yet: the birth notice has no name. The parent supplies it later.",
+      "full_name": null,
+      "full_name_kh": null,
+      "dob": "2026-12-06",
+      "gender": "M"
+    },
+    "PERSON-0007": {"nationality": "Cambodian", "address": "Tonle Bassac, Phnom Penh"},
+    "PERSON-0064": {"nationality": "Cambodian", "address": "Tonle Bassac, Phnom Penh"},
+    "PERSON-0065": {"nationality": "Cambodian", "address": "Tonle Bassac, Phnom Penh", "id_number": "TEAM-DOC-0065"},
+    "PERSON-0067": {"nationality": "Cambodian", "address": "Tonle Bassac, Phnom Penh"},
+    "PERSON-0068": {"nationality": "Cambodian", "address": "Tonle Bassac, Phnom Penh"}
   }
 }

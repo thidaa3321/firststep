@@ -28,7 +28,7 @@ _lock = threading.Lock()
 
 # Values that may appear in the log as they are. Everything else is masked.
 _SAFE_KEYS = {
-    "status", "code", "request_id", "commune", "missing_items", "reference",
+    "status", "code", "request_id", "commune", "reference",
     "expires_in", "accepted", "item", "gaps", "fields",
 }
 
@@ -59,7 +59,7 @@ def describe_token(token: str) -> dict:
         elif key == "data":
             shown[key] = {section: "••• (not logged)" for section in value}
         elif key == "gaps":
-            shown[key] = [gap.get("code") for gap in value]
+            shown[key] = [gap.get("code", "").split(":", 1)[0] for gap in value]
         else:
             shown[key] = value
     return {"header": header, "claims": shown, "signature": token.split(".")[-1][:16] + "…"}
@@ -72,6 +72,8 @@ def _summarise(body):
     for key, value in body.items():
         if key in ("consent_token", "reply"):
             shown[key] = describe_token(value)
+        elif key == "missing_items":
+            shown[key] = [str(v).split(":", 1)[0] for v in value]
         elif key == "tracking_numbers":
             shown[key] = [_mask(v) for v in value]
         elif key in _SAFE_KEYS:

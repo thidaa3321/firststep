@@ -170,3 +170,14 @@
 - **Rejected:** falling back to saved replies at demo time.
 - **Why:** team lead accepted this suggestion; backup is a recording.
 - **Would change if:** venue network is unreliable and judges accept the offline page.
+
+## D27. Four demo scenarios and the unnamed baby (12 Dec)
+- **Picked:** accounts 1 CHAN Vichet (normal, team notice 9001), 2 OUK Kosal (no marriage record),
+  3 SENG Raksmey (wrong child: Kosal's number), 4 TEP Socheata (team notice 9002, baby unnamed).
+  Duplicate shown by requesting scenario 1's child again: a request may be repeated once the earlier
+  one is ready or collected. Unnamed baby: MOI release adds a `child_name:<notice>` gap; parent types
+  the name after the check; commune reviews; no certificate without a name. Ported from the team's
+  `firststeps-unnamed-newborn.patch` (written for the old GDI version, so not applied as is).
+- **Rejected:** a document upload for the name; the officer typing it.
+- **Why:** team lead's scenarios and answers.
+- **Would change if:** the legal naming rules differ (not checked).

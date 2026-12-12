@@ -17,7 +17,7 @@ import segno
 from fastapi import APIRouter, File, Form, Request, Response, UploadFile
 
 from . import camdx, config, signing
-from .common import (ApiError, Strict, now, now_iso, require_app_header,
+from .common import (ApiError, ChildName, Strict, now, now_iso, require_app_header,
                      require_demo_mode, same_secret)
 
 router = APIRouter(prefix="/api")
@@ -26,6 +26,9 @@ COOKIE = "fs_session"
 # MoI birth notice ids in the CamDX sandbox, e.g. BIRTH-NOTICE-0007.
 TRACKING_FORMAT = re.compile(r"^BIRTH-NOTICE-\d{4}$")
 CLOSED = {"withdrawn", "duplicate", "conflict", "rejected"}
+# A child may be requested again once the earlier request is finished; the commune's
+# duplicate check then shows that a certificate already exists.
+OPEN = {"received", "checked", "review", "missing"}
 # Which status a commune may move a request to, from each status.
 COMMUNE_MOVES = {
     "received": {"checked", "duplicate", "conflict"},
@@ -225,7 +228,7 @@ def create_request(body: NewRequest, request: Request):
         mine = db.execute("SELECT status, tracking FROM requests WHERE parent_ref = ? AND commune = ?",
                           (session["parent_ref"], body.commune_id))
         for other in mine:
-            if other["status"] not in CLOSED and set(json.loads(other["tracking"])) & set(tracking):
+            if other["status"] in OPEN and set(json.loads(other["tracking"])) & set(tracking):
                 raise ApiError(409, "already_open")
 
         request_id = uuid.uuid4().hex
@@ -312,7 +315,8 @@ def upload(request_id: str, request: Request, item: str = Form(...), file: Uploa
     with database() as db:
         session = _session(request, db, write=True)
         row = _own_request(db, request_id, session["parent_ref"])
-        if row["status"] != "missing" or item not in json.loads(row["missing"]):
+        if (row["status"] != "missing" or item != "marriage_certificate"
+                or item not in json.loads(row["missing"])):
             raise ApiError(409, "out_of_date")
         commune = row["commune"]
     content = file.file.read(config.MAX_UPLOAD_BYTES + 1)
@@ -332,6 +336,31 @@ def upload(request_id: str, request: Request, item: str = Form(...), file: Uploa
         db.execute("UPDATE requests SET missing = ?, status = ? WHERE id = ?",
                    (json.dumps(missing), "missing" if missing else "review", request_id))
         _add_event(db, request_id, "uploaded")
+        return _view(db, request_id)
+
+
+@router.post("/requests/{request_id}/child-name")
+def submit_child_name(request_id: str, body: ChildName, request: Request):
+    """The parent names a baby whose birth notice had no name. Relayed, never stored here."""
+    with database() as db:
+        session = _session(request, db, write=True)
+        row = _own_request(db, request_id, session["parent_ref"])
+        item = f"child_name:{body.tracking}"
+        if row["status"] != "missing" or item not in json.loads(row["missing"]):
+            raise ApiError(409, "out_of_date")
+        commune = row["commune"]
+    name = body.clean()
+    sent = camdx.call("firststeps", f"commune:{commune}", "POST",
+                      f"/commune/cases/{request_id}/child-name",
+                      label="Forward baby's name from parent", json=name)
+    if sent.status_code != 202:
+        raise ApiError(502, "exchange_unavailable")
+    with _lock, database() as db:
+        row = _find(db, request_id)
+        missing = [m for m in json.loads(row["missing"]) if m != item]
+        db.execute("UPDATE requests SET missing = ?, status = ? WHERE id = ?",
+                   (json.dumps(missing), "missing" if missing else "review", request_id))
+        _add_event(db, request_id, "name_submitted")
         return _view(db, request_id)
 
 

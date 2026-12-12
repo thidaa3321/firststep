@@ -1,4 +1,6 @@
 [
-  {"ref": "PERSON-0007", "name": "OUK Kosal", "kh": "អ៊ុក កុសល", "story": ["New baby, no marriage record", "កូនទើបកើត គ្មានកំណត់ត្រាអាពាហ៍ពិពាហ៍"], "tracking": ["BIRTH-NOTICE-0007"]},
-  {"ref": "PERSON-0001", "name": "MAO Socheata", "kh": "ម៉ៅ សុជាតា", "story": ["Child already has a certificate", "កូនមានសំបុត្រកំណើតរួចហើយ"], "tracking": ["BIRTH-NOTICE-0001"]}
+  {"ref": "PERSON-0067", "name": "CHAN Vichet", "kh": "ចាន់ វិចិត្រ", "story": ["1 · Normal: all records in MOI", "១ · ធម្មតា៖ ទិន្នន័យពេញលេញ"], "tracking": ["BIRTH-NOTICE-9001"]},
+  {"ref": "PERSON-0007", "name": "OUK Kosal", "kh": "អ៊ុក កុសល", "story": ["2 · Missing info: no marriage record", "២ · ខ្វះព័ត៌មាន៖ គ្មានកំណត់ត្រាអាពាហ៍ពិពាហ៍"], "tracking": ["BIRTH-NOTICE-0007"]},
+  {"ref": "PERSON-0061", "name": "SENG Raksmey", "kh": "សេង រស្មី", "story": ["3 · Wrong child: another family's number", "៣ · កូនខុស៖ លេខរបស់គ្រួសារផ្សេង"], "tracking": ["BIRTH-NOTICE-0007"]},
+  {"ref": "PERSON-0064", "name": "TEP Socheata", "kh": "ទេព សុជាតា", "story": ["4 · Baby not named yet", "៤ · ទារកមិនទាន់មានឈ្មោះ"], "tracking": ["BIRTH-NOTICE-9002"]}
 ]

@@ -23,6 +23,7 @@ const state = {
   filter: "all",
   login: { persona: null, pin: "" },
   form: newForm(),
+  nameDrafts: {},        // baby names being typed, per request and notice
   upload: null,          // chosen file
   confirm: false,        // officer checkbox / parent withdraw question
 };
@@ -100,6 +101,7 @@ async function signedOut() {
   state.officer = null;
   state.items = [];
   state.login = { persona: null, pin: "" };
+  state.nameDrafts = {};
   if (state.view === "officer" && EMBEDDED) await officerSignIn(state.officerCommune).catch(() => {});
 }
 
@@ -119,6 +121,7 @@ function onRoute() {
   state.error = "";
   state.confirm = false;
   state.upload = null;
+  state.nameDrafts = {};
   state.search = "";
   state.filter = "all";
   if (state.route === "new") {
@@ -471,17 +474,40 @@ function sampleDocument() {
 function sendDocument(request, file) {
   return run(async () => {
     const data = new FormData();
-    data.set("item", request.missing_items[0]);
+    data.set("item", "marriage_certificate");
     data.set("file", file);
     await api("POST", `/api/requests/${request.id}/uploads`, data);
     state.upload = null;
   });
 }
 
+/* The birth notice had no name: the parent gives one, the commune reviews it. */
+function nameRequest(request, item) {
+  const tracking = item.slice("child_name:".length);
+  const key = request.id + ":" + tracking;
+  const draft = state.nameDrafts[key] ||= { surname: "", given_name: "" };
+  const field = (name, label) => h("label", { class: "field" }, label,
+    h("input", { type: "text", id: name + "-" + tracking, maxlength: 100, required: true,
+      value: draft[name], autocomplete: "off", oninput: (e) => { draft[name] = e.target.value; } }));
+  return h("form", { class: "actionbox needed name-request", onsubmit: (e) => {
+    e.preventDefault();
+    run(async () => {
+      await api("POST", `/api/requests/${request.id}/child-name`, { tracking, ...draft });
+      delete state.nameDrafts[key];
+    });
+  } },
+    h("h3", null, icon("file", 19), t("Needed from you: baby’s name", "ត្រូវការពីអ្នក៖ ឈ្មោះទារក")),
+    h("p", null, t("The birth notice has no name yet. Enter your baby’s name for the commune officer to review.", "លិខិតជូនដំណឹងកំណើតមិនទាន់មានឈ្មោះ។ សូមបំពេញឈ្មោះកូនសម្រាប់មន្ត្រីឃុំ ឬសង្កាត់ពិនិត្យ។")),
+    h("p", null, t("Birth notice: ", "លេខតាមដាន៖ "), h("b", null, tracking)),
+    field("surname", t("Surname", "នាមត្រកូល")),
+    field("given_name", t("Given name", "នាមខ្លួន")),
+    h("button", { class: "primary", type: "submit", disabled: state.busy }, t("Send name for review", "ផ្ញើឈ្មោះឱ្យមន្ត្រីពិនិត្យ")));
+}
+
 function parentDetail(request) {
   const send = h("button", { class: "primary", disabled: state.busy || !state.upload, onclick: () => sendDocument(request, state.upload) },
     t("Send document", "ផ្ញើឯកសារ"));
-  const item = request.missing_items[0];
+  const item = "marriage_certificate";
   return [
     request.status === "ready" && h("div", { class: "pickup" },
       h("span", null, t("Ready! Show this pickup code at ", "រួចរាល់! បង្ហាញលេខកូដនេះនៅ "), communeName(request.commune)),
@@ -491,9 +517,10 @@ function parentDetail(request) {
       h("h3", null, t("Check your tracking number", "សូមពិនិត្យលេខតាមដាន")),
       h("p", null, t("Use the number printed on your child’s hospital birth notice.", "ប្រើលេខនៅលើលិខិតជូនដំណឹងកំណើតរបស់កូនអ្នក។")),
       h("button", { class: "primary", onclick: () => go("new") }, icon("plus", 17), t("New request", "សំណើថ្មី"))),
-    request.status === "missing" && h("div", { class: "actionbox needed" },
+    request.status === "missing" && request.missing_items.filter((m) => m.startsWith("child_name:")).map((m) => nameRequest(request, m)),
+    request.status === "missing" && request.missing_items.includes(item) && h("div", { class: "actionbox needed" },
       h("h3", null, icon("upload", 19), t("Needed from you: ", "ត្រូវការពីអ្នក៖ "), tr(MISSING_ITEMS[item] || [item, item])),
-      h("p", null, t("MOI has no record of this, so only this one item is needed.", "MOI មិនមានកំណត់ត្រានេះ ដូច្នេះត្រូវការតែឯកសារនេះប៉ុណ្ណោះ។")),
+      h("p", null, t("MOI has no record of this document, so please send it.", "MOI មិនមានកំណត់ត្រាឯកសារនេះទេ។ សូមផ្ញើឯកសារនេះ។")),
       h("button", { class: "primary", disabled: state.busy, onclick: () => sendDocument(request, sampleDocument()) },
         icon("file", 17), t("Send sample certificate", "ផ្ញើសំបុត្រគំរូ")),
       h("label", { class: "field" }, t("or choose your own file (PDF, JPG, PNG · 5 MB)", "ឬជ្រើសរើសឯកសារ (PDF, JPG, PNG · 5 MB)"),
@@ -526,6 +553,7 @@ const SOURCES = {
   notice: ["Hospital birth notice", "លិខិតពីមន្ទីរពេទ្យ"],
   moi: ["MOI via CamDX sandbox", "ក្រសួងមហាផ្ទៃ តាម CamDX"],
   team: ["Added by team (mock)", "បន្ថែមដោយក្រុម (គំរូ)"],
+  parent: ["Name from parent", "ឈ្មោះពីឪពុកម្តាយ"],
   upload: ["Parent upload", "ឯកសារពីឪពុកម្តាយ"],
   commune: ["Commune records", "កំណត់ត្រាឃុំ ឬសង្កាត់"],
 };
@@ -552,10 +580,13 @@ function releasedData(item) {
     anyAdded && h("p", { class: "team-note" }, h("b", null, "* "),
       t("Added by the FirstSteps team (mock data): the CamDX sandbox does not hold this.", "បន្ថែមដោយក្រុម FirstSteps (ទិន្នន័យគំរូ)៖ CamDX មិនមានទិន្នន័យនេះទេ។")),
     (data.children || []).map((c, i) => h("div", { class: "block" },
-      h("h3", null, t("Child ", "កូន "), String(i + 1), source("moi")),
+      h("h3", null, t("Child ", "កូន "), String(i + 1), source(c.source === "team" ? "team" : "moi")),
       fields([
-        [t("Name", "ឈ្មោះ"), t(c.child_name, c.child_name_kh || c.child_name)], [t("Sex", "ភេទ"), c.sex],
-        [t("Born", "ថ្ងៃកំណើត"), c.date_of_birth],
+        [t("Name on birth notice", "ឈ្មោះលើលិខិតជូនដំណឹង"), c.child_name
+          ? added(c, "child_name", t(c.child_name, c.child_name_kh || c.child_name))
+          : h("i", null, t("Not named yet", "មិនទាន់មានឈ្មោះ"))],
+        [t("Sex", "ភេទ"), added(c, "sex", c.sex)],
+        [t("Born", "ថ្ងៃកំណើត"), added(c, "date_of_birth", c.date_of_birth)],
         [t("Time", "ម៉ោង"), added(c, "time_of_birth", c.time_of_birth)],
         [t("Weight", "ទម្ងន់"), added(c, "birth_weight_g", c.birth_weight_g ? `${c.birth_weight_g} g` : null)],
         [t("Place", "ទីកន្លែង"), added(c, "place_of_birth", c.place_of_birth)], [t("Birth notice", "លេខតាមដាន"), c.tracking],
@@ -573,6 +604,18 @@ function releasedData(item) {
       h("h3", null, t("Parents' marriage", "អាពាហ៍ពិពាហ៍"), source("moi")),
       fields([[t("Certificate", "សំបុត្រ"), data.marriage.certificate_no], [t("Date", "កាលបរិច្ឆេទ"), data.marriage.date]])),
     item.gaps.map((gap) => {
+      if (gap.code.startsWith("child_name:")) {
+        const tracking = gap.code.slice("child_name:".length);
+        const name = (item.names || {})[tracking];
+        return h("div", { class: "block gap" },
+          h("h3", null, t("Baby’s name", "ឈ្មោះទារក"), source("parent")),
+          h("p", null, tracking),
+          !name || name.state === "rejected"
+            ? h("p", null, t("Not on the birth notice. Waiting for the parent to give a name.", "មិនមានលើលិខិតជូនដំណឹង។ កំពុងរង់ចាំឪពុកម្តាយផ្តល់ឈ្មោះ។"))
+            : h("div", null,
+              fields([[t("Surname", "នាមត្រកូល"), name.surname], [t("Given name", "នាមខ្លួន"), name.given_name]]),
+              h("p", null, name.state === "accepted" ? t("Accepted", "បានទទួលយក") : t("Waiting for your review", "រង់ចាំការពិនិត្យ"))));
+      }
       const index = item.uploads.map((u) => u.item).lastIndexOf(gap.code);
       const upload = item.uploads[index];
       return h("div", { class: "block gap" },
@@ -606,13 +649,13 @@ function officerAction(item) {
         h("p", null, t("FirstSteps gives you a 5-minute, one-use token. MOI releases only what the parent approved.", "FirstSteps ផ្តល់សិទ្ធិប្រើបានម្តង រយៈពេល ៥ នាទី។")),
         button(t("Fetch from MOI", "ទាញទិន្នន័យពី MOI"), "fetch"));
     case "missing":
-      return box(h("p", null, t("Waiting for the parent to send the missing document.", "កំពុងរង់ចាំឯកសារពីឪពុកម្តាយ។")));
+      return box(h("p", null, t("Waiting for the parent to send the missing information.", "កំពុងរង់ចាំព័ត៌មាន ឬឯកសារពីឪពុកម្តាយ។")));
     case "review": {
-      if (item.uploads.some((u) => u.state === "to_review")) {
+      if (item.uploads.some((u) => u.state === "to_review") || Object.values(item.names || {}).some((n) => n.state === "to_review")) {
         return box(
-          h("p", null, t("The parent sent the missing document. Open it, then decide.", "ឪពុកម្តាយបានផ្ញើឯកសារ។")),
+          h("p", null, t("The parent sent what was missing. Check it, then decide.", "ឪពុកម្តាយបានផ្ញើព័ត៌មាន ឬឯកសារ។ សូមពិនិត្យមុនសម្រេច។")),
           h("div", { class: "chips" },
-            button(t("Accept document", "ទទួលយកឯកសារ"), "review", { accept: true }),
+            button(t("Accept", "ទទួលយក"), "review", { accept: true }),
             button(t("Send back", "បញ្ជូនត្រឡប់"), "review", { accept: false }, "secondary")));
       }
       const issue = button(t("Issue certificate(s)", "ចេញសំបុត្រកំណើត"), "issue");
@@ -661,7 +704,7 @@ function officerDetail(item) {
         officerAction(item),
         item.certificates.length > 0 && h("section", { class: "panel certificates" },
           h("h3", null, t("Certificates issued", "សំបុត្រកំណើតដែលបានចេញ")),
-          item.certificates.map((c) => h("p", null, h("b", null, c.certificate_no), " · ", c.tracking))),
+          item.certificates.map((c) => h("p", null, h("b", null, c.certificate_no), " · ", c.tracking, c.child_name ? " · " + c.child_name : ""))),
         replay,
         check && h("div", { class: "registry-box" },
           h("h3", null, icon("building"), t("Duplicate check, all communes", "ការពិនិត្យឆ្លងសង្កាត់"), source("commune")),
@@ -705,6 +748,7 @@ async function signOut() {
     state.parent = null;
     state.officer = null;
     state.items = [];
+    state.nameDrafts = {};
     state.login = { persona: null, pin: "" };
   });
   go("overview");

@@ -98,9 +98,9 @@ Keys are created on first run in `keys/` and are never committed. The CamDX sand
 |---|---|---|
 | Parent | `POST /api/auth/demo-login`, `/api/auth/logout`, `GET /api/me` | Simulated CamDigiKey session |
 | Parent | `POST /api/requests`, `GET /api/requests`, `GET /api/requests/{id}` | Approve and follow a request |
-| Parent | `POST /api/requests/{id}/withdraw`, `/uploads` | Withdraw; send a missing document |
+| Parent | `POST /api/requests/{id}/withdraw`, `/uploads`, `/child-name` | Withdraw; send a missing document; give a name for an unnamed baby |
 | Commune → FirstSteps | `POST /api/requests/{id}/consent-token`, `/status` | Get a token; report progress |
-| FirstSteps → commune | `POST /commune/cases`, `/commune/cases/{id}/uploads`, `/withdrawn` | Deliver a case |
+| FirstSteps → commune | `POST /commune/cases`, `/commune/cases/{id}/uploads`, `/child-name`, `/withdrawn` | Deliver a case; forward a document or baby's name (FirstSteps keeps no copy) |
 | Commune → MOI | `POST /moi/release` | Exchange a token for data. MOI checks the token, then reads the CamDX sandbox |
 | MOI, commune → CamDX sandbox (organisers) | `GET /moi/open-api/v1/people/{id}`, `/people/{id}/birth-notices`, `/people/{id}/identity-documents`, `/people/{id}/civil-records`, `/civil-records?record_type=BIRTH&birth_notice_id=…` | Read-only MOI data, `Authorization: Bearer` team token |
 | Officer | `POST /commune/demo-login`, `GET /commune/cases` | Officer session and queue |
@@ -128,8 +128,8 @@ docs/               data dictionary, demo script
 | Data | Who made it | Where |
 |---|---|---|
 | Birth notices, people, ID documents, birth and marriage records | **Organisers**: CamDX hackathon sandbox v1.0, synthetic | Read live from `https://sbh-api.tsc.gov.kh`, MOI routes |
-| Copy of a few of those records, for tests and the offline backup | **Organisers** (dataset v1.0 at sbh-wiki.tsc.gov.kh/datasets), converted to the API field names by the team | `data/sandbox_copy.json` |
-| Mother of `BIRTH-NOTICE-0007`, time and weight at birth, place name, nationality, address, commune ↔ area link | **Team**, invented. Ids start with `TEAM-` | `data/moi_supplement.json` |
+| Copy of the records the demo uses, for tests and the offline backup | **Organisers**: live sandbox replies saved 12 Dec | `data/sandbox_copy.json` |
+| Mother of `BIRTH-NOTICE-0007`; new babies on `BIRTH-NOTICE-9001`, `9002` for real sandbox couples; time and weight at birth, place name, nationality, address, one lost ID number, commune ↔ area link | **Team**, invented. Ids start with `TEAM-` | `data/moi_supplement.json` |
 | Communes, demo personas | **Team**. Persona names are copied from the sandbox | `data/communes.json`, `data/personas.json` |
 
 The event mentor agreed that the team may add mock data where the sandbox has gaps (12 Dec).

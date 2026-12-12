@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent
 copy = fake_sandbox.COPY
 
 notices = []
-for notice in copy["birth_notices"]:
+for notice in copy["birth_notices"] + [{**n, "team_record": True} for n in moi.NEW_NOTICES]:
     data, gaps = moi._release([notice], config.FIELDS)
     notices.append({"tracking": notice["id"], "parent_id": notice.get("parent_id"),
                     "guardian_id": notice.get("guardian_id"), "data": data, "gaps": gaps})

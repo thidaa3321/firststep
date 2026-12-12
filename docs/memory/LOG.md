@@ -78,3 +78,39 @@
 - Found: scenario 3 shows "Already requested" instead of "Not verified" if Kosal's request for the
   same number is still open. Demo script now says Reset before each scenario. See OPEN.
 - Broke: nothing.
+
+## 2026-12-12: confirm before sending, timeline colours, rotating QR
+- Parent must tick "I have checked that everything is correct" before sending a name or document;
+  editing the name clears the tick. Timeline: green done, yellow waiting, red problem, grey withdrawn.
+  Sign-in QR rotates every 30 s with a seconds countdown.
+- Checked in Edge against the live sandbox. Found and fixed: our `.name-request input` rule stretched
+  the checkbox.
+
+## 2026-12-12: removed the replay-attack demo
+- Team lead: remove the "Security test: replay attack" box and its function from the web app.
+  Removed the box, the commune `/replay` endpoint and the offline version. MOI still refuses a used
+  token; `test_used_token_is_refused` checks it directly. Sample-number box text removed earlier;
+  quick-fill buttons removed with it, waiting on the team lead whether to restore them.
+
+## 2026-12-12: twins account, quick-fill buttons back
+- Account 5 MEAS Visal (PERSON-0062): team mock twins 9003/9004; wife SENG Raksmey and marriage
+  CERT-3000 from MOI; her expired ID filled with TEAM-DOC-0061. Ran live: two certificates.
+- Quick-fill buttons restored, labelled only with their numbers (team lead: remove text, not function).
+
+## 2026-12-12: log shows CamDX on every hop; PIN auto-filled; number buttons removed
+- Team lead: every institution routes through CamDX and the log must show it. Audit: all 9 calls
+  between FirstSteps, commune and MOI already used our simulated CamDX; MOI data reads used the
+  organisers' CamDX sandbox. Log lines now read "A → CamDX → B" / "A → CamDX sandbox → MOI registry".
+- Sample PIN pre-filled. Quick-fill number buttons removed (auto-fill kept), at team lead's request.
+
+
+## 2026-12-12: one-run demo (D28)
+- Demo screen: phone + log only; simulated officer in `demo.js` runs the commune steps. Push banner
+  in the parent app. **Fix number** on a refused request. Twins data: team mother, no marriage,
+  second twin unnamed. Only MEAS Visal on sign-in.
+- Ran: 60 tests pass; `check.sh` passes; offline backup played end to end in Node; real `demo.js`
+  officer loop run in Node against the live server and sandbox: refused ~6 s, gaps ~5 s after the fix,
+  ready ~3 s after sending. Not yet clicked through in a real browser.
+- Team lead feedback: refused-request text now "Please use the correct tracking number from your
+  child's birth notice"; no "Simulated push" tag on the banner; a closed request's timeline shows
+  only the closing line; "Bring your identification" removed from the pickup box.

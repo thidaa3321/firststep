@@ -25,6 +25,8 @@ const state = {
   form: newForm(),
   nameDrafts: {},        // baby names being typed, per request and notice
   upload: null,          // chosen file
+  uploadConfirmed: false, // parent ticked "everything is correct" for the document
+  qr: { seq: 0, expires: Date.now() + QR_SECONDS * 1000 },
   confirm: false,        // officer checkbox / parent withdraw question
 };
 
@@ -73,6 +75,41 @@ const itemId = (item) => (state.view === "officer" ? item.request_id : item.id);
 async function loadItems() {
   if (!signedIn()) return;
   state.items = await api("GET", state.view === "officer" ? "/commune/cases" : "/api/requests");
+  if (state.view === "parent") notifyChanges();
+}
+
+/* ------------------------------------------------------------ simulated push */
+
+/* Stands for a phone notification from the FirstSteps mobile app. The prototype runs in a
+   browser, so it is drawn on the page. It carries no family data: a real one would show on
+   the lock screen. */
+let seenStatus = null;  // request id -> status the parent has already been told about
+let pushTimer = 0;
+
+function notifyChanges() {
+  const latest = new Map(state.items.map((i) => [i.id, i.status]));
+  if (seenStatus) {
+    const changed = state.items.find((i) => PUSH[i.status] && seenStatus.get(i.id) !== i.status);
+    if (changed) showPush(changed);
+  }
+  seenStatus = latest;
+}
+
+function showPush(item) {
+  const [title, text] = PUSH[item.status];
+  document.getElementById("push")?.remove();
+  const box = h("button", {
+    id: "push", class: "push " + item.status, type: "button",
+    onclick: () => { box.remove(); go("case/" + item.id); },
+  },
+  h("span", { class: "push-icon" }, icon("feet", 18)),
+  h("span", { class: "push-text" },
+    h("small", null, "FirstSteps · ", t("now", "ឥឡូវនេះ")),
+    h("b", null, tr(title)),
+    h("span", null, tr(text))));
+  document.body.appendChild(box);
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => box.remove(), 8000);
 }
 
 /* Run an action, then reload. Shows the error if it fails. */
@@ -102,6 +139,7 @@ async function signedOut() {
   state.items = [];
   state.login = { persona: null, pin: "" };
   state.nameDrafts = {};
+  seenStatus = null;
   if (state.view === "officer" && EMBEDDED) await officerSignIn(state.officerCommune).catch(() => {});
 }
 
@@ -121,14 +159,21 @@ function onRoute() {
   state.error = "";
   state.confirm = false;
   state.upload = null;
+  state.uploadConfirmed = false;
   state.nameDrafts = {};
   state.search = "";
   state.filter = "all";
-  if (state.route === "new") {
+  const [name, from] = state.route.split("/");
+  if (name === "new") {
     state.form = newForm();
-    // Demo: start with this parent's own sample numbers, so nobody has to invent one.
+    // "Fix number" on a refused request: start from that request's numbers and office.
+    const refused = from && state.items.find((i) => i.id === from && i.status === "rejected");
+    // Demo: otherwise start with this parent's own sample numbers, so nobody has to invent one.
     const persona = state.parent && state.personas.find((p) => p.ref === state.parent.ref);
-    if (persona) state.form.tracking = [...persona.tracking];
+    if (refused) {
+      state.form.tracking = [...refused.tracking_numbers];
+      state.form.commune = refused.commune;
+    } else if (persona) state.form.tracking = [...persona.tracking];
   }
   render();
   window.scrollTo(0, 0);
@@ -183,6 +228,7 @@ function sim(text) {
 
 /* The PIN never leaves the browser: it stands for the CamDigiKey app on the phone. */
 function pinPad(holder, onDone, buttonText) {
+  if (!holder.pin) holder.pin = SAMPLE_PIN;  // demo only: the sample PIN is filled in
   const input = h("input", {
     class: "pin-input", type: "password", inputmode: "numeric", autocomplete: "off",
     maxlength: "6", value: holder.pin, "aria-label": t("Enter sample PIN", "បញ្ចូលលេខ PIN គំរូ"),
@@ -216,6 +262,22 @@ function pinPad(holder, onDone, buttonText) {
 
 /* ------------------------------------------------------------ sign-in */
 
+/* The sign-in QR code is only good for QR_SECONDS, then a new one replaces it. */
+function qrText() {
+  const left = Math.max(0, Math.ceil((state.qr.expires - Date.now()) / 1000));
+  return t(`New code in ${left} s`, `កូដថ្មីក្នុងរយៈពេល ${left} វិនាទី`);
+}
+
+setInterval(() => {
+  if (Date.now() >= state.qr.expires) {
+    state.qr = { seq: state.qr.seq + 1, expires: Date.now() + QR_SECONDS * 1000 };
+    const img = document.getElementById("qr-img");
+    if (img) img.src = "/api/demo/qr.svg?v=" + state.qr.seq;
+  }
+  const timer = document.getElementById("qr-timer");
+  if (timer) timer.textContent = qrText();
+}, 1000);
+
 function parentSignIn() {
   const persona = state.login.persona;
   const card = persona
@@ -236,16 +298,17 @@ function parentSignIn() {
       h("div", { class: "qr-frame" },
         OFFLINE
           ? h("div", { class: "qr-offline" }, icon("shield", 56))
-          : h("img", { src: "/api/demo/qr.svg", alt: t("Demo sign-in QR code", "លេខកូដ QR គំរូ"), width: "165", height: "165" })),
+          : h("img", { id: "qr-img", src: "/api/demo/qr.svg?v=" + state.qr.seq, alt: t("Demo sign-in QR code", "លេខកូដ QR គំរូ"), width: "165", height: "165" })),
+      !OFFLINE && h("p", { id: "qr-timer", class: "qr-timer" }, qrText()),
       h("p", null, t("Choose who is scanning:", "ជ្រើសរើសអ្នកស្កេន៖")),
       errorBox(),
-      h("div", { class: "personas" }, state.personas.map((p) =>
+      h("div", { class: "personas" }, state.personas.filter((p) => !p.hidden).map((p) =>
         h("button", {
           class: "persona", "data-ref": p.ref,
           onclick: () => { state.login = { persona: p, pin: "" }; state.error = ""; render(); },
         },
         h("span", { class: "avatar" }, p.name.slice(0, 1)),
-        h("span", null, h("b", null, t(p.name, p.kh)), h("small", null, tr(p.story))),
+        h("span", null, h("b", null, t(p.name, p.kh))),
         icon("chevron", 16)))));
 
   return h("main", { class: "signin-shell" },
@@ -383,7 +446,6 @@ function listPage() {
 
 function newRequest() {
   const form = state.form;
-  const persona = state.personas.find((p) => p.ref === state.parent.ref);
   const numbers = form.tracking.map((n) => n.trim().toUpperCase());
 
   if (form.step === "pin") {
@@ -418,20 +480,10 @@ function newRequest() {
         h("button", { class: "secondary", onclick: () => { form.step = "details"; form.agreed = false; render(); } }, t("Edit details", "កែព័ត៌មាន"))));
   }
 
-  const samples = [
-    persona && [t("My birth notices", "លិខិតរបស់ខ្ញុំ"), persona.tracking],
-    persona && persona.ref !== "PERSON-0007" && [t("Another family's child", "កូនរបស់គ្រួសារផ្សេង"), ["BIRTH-NOTICE-0007"]],
-    [t("A made-up number", "លេខប្រឌិត"), ["BIRTH-NOTICE-9999"]],
-  ].filter(Boolean);
-
   return h("section", { class: "form-card" },
     h("div", { class: "eyeline" }, t("NEW REQUEST · 1 OF 2", "សំណើថ្មី · ១/២")),
     h("h2", null, t("Enter birth notice details", "បញ្ចូលព័ត៌មានលិខិតជូនដំណឹងកំណើត")),
     h("p", null, t("Use the tracking number on each child’s hospital birth notice.", "ប្រើលេខតាមដានលើលិខិតជូនដំណឹងកំណើតរបស់កូនម្នាក់ៗ។")),
-    h("div", { class: "demo-box" },
-      h("small", null, icon("flask", 14), " ", t("Your sample numbers are filled in. MOI refuses made-up numbers.", "លេខគំរូរបស់អ្នកត្រូវបានបំពេញរួចហើយ។")),
-      h("div", { class: "chips" }, samples.map(([label, list]) =>
-        h("button", { type: "button", class: "secondary small", onclick: () => { form.tracking = [...list]; render(); } }, label)))),
     h("form", {
       onsubmit: (e) => {
         e.preventDefault();
@@ -459,16 +511,47 @@ function newRequest() {
 
 /* ------------------------------------------------------------ parent: one request */
 
-function timeline(events) {
-  return h("ol", { class: "timeline" }, [...events].reverse().map((event, i) =>
-    h("li", null,
-      h("span", { class: "step-mark" }, icon(i === 0 ? "clock" : "check", 15)),
-      h("div", null, h("b", null, tr(EVENTS[event.code])), h("small", null, when(event.at))))));
+/* Green: finished. Yellow: the latest step while the request is not finished yet (including
+   "ready", which still waits for collection). Red: a problem that ends the request.
+   Grey: the parent withdrew. */
+const PROBLEM_EVENTS = new Set(["rejected", "duplicate", "conflict"]);
+const WAITING_STATUSES = new Set(["received", "checked", "review", "missing", "ready"]);
+
+function stepKind(code, latest, status) {
+  if (PROBLEM_EVENTS.has(code)) return "problem";
+  if (code === "withdrawn") return "stopped";
+  if (latest && WAITING_STATUSES.has(status)) return "current";
+  return "done";
+}
+
+const STEP_ICON = { done: "check", current: "clock", problem: "close", stopped: "close" };
+
+const CLOSED_STATUSES = new Set(["rejected", "duplicate", "conflict", "withdrawn"]);
+
+function timeline(events, status) {
+  // A closed request shows only why it closed.
+  const shown = CLOSED_STATUSES.has(status) ? events.filter((e) => e.code === status).slice(-1) : events;
+  return h("ol", { class: "timeline" }, [...shown].reverse().map((event, i) => {
+    const kind = stepKind(event.code, i === 0, status);
+    return h("li", { class: "step " + kind },
+      h("span", { class: "step-mark " + kind }, icon(STEP_ICON[kind], 15)),
+      h("div", null, h("b", null, tr(EVENTS[event.code])), h("small", null, when(event.at))));
+  }));
 }
 
 function sampleDocument() {
   const text = "%PDF-1.4\n% FirstSteps sample marriage certificate. Synthetic. Not a real document.\n";
   return new File([text], "sample-marriage-certificate.pdf", { type: "application/pdf" });
+}
+
+/* Before anything goes to the commune, the parent confirms it is correct. */
+function confirmCorrect(id, holder, sync) {
+  return h("div", { class: "confirm-correct" },
+    h("p", null, icon("info", 16), h("span", null, t("Please make sure everything is correct. The commune officer will use exactly what you send.",
+      "សូមប្រាកដថាព័ត៌មានទាំងអស់ត្រឹមត្រូវ។ មន្ត្រីឃុំ ឬសង្កាត់នឹងប្រើព័ត៌មានដែលអ្នកផ្ញើដដែល។"))),
+    h("label", { class: "check" },
+      h("input", { type: "checkbox", id, checked: !!holder.confirmed, onchange: (e) => { holder.confirmed = e.target.checked; sync(); } }),
+      t("I have checked that everything is correct.", "ខ្ញុំបានពិនិត្យថាព័ត៌មានទាំងអស់ត្រឹមត្រូវ។")));
 }
 
 function sendDocument(request, file) {
@@ -478,6 +561,7 @@ function sendDocument(request, file) {
     data.set("file", file);
     await api("POST", `/api/requests/${request.id}/uploads`, data);
     state.upload = null;
+    state.uploadConfirmed = false;
   });
 }
 
@@ -485,14 +569,24 @@ function sendDocument(request, file) {
 function nameRequest(request, item) {
   const tracking = item.slice("child_name:".length);
   const key = request.id + ":" + tracking;
-  const draft = state.nameDrafts[key] ||= { surname: "", given_name: "" };
+  const draft = state.nameDrafts[key] ||= { surname: "", given_name: "", confirmed: false };
+  const sendId = "send-name-" + tracking;
+  const tickId = "confirm-name-" + tracking;
+  const sync = () => {
+    const send = document.getElementById(sendId);
+    if (send) send.disabled = state.busy || !draft.confirmed;
+    const tick = document.getElementById(tickId);
+    if (tick) tick.checked = !!draft.confirmed;
+  };
+  // Changing the name after ticking means it has to be checked again.
   const field = (name, label) => h("label", { class: "field" }, label,
     h("input", { type: "text", id: name + "-" + tracking, maxlength: 100, required: true,
-      value: draft[name], autocomplete: "off", oninput: (e) => { draft[name] = e.target.value; } }));
+      value: draft[name], autocomplete: "off", oninput: (e) => { draft[name] = e.target.value; draft.confirmed = false; sync(); } }));
   return h("form", { class: "actionbox needed name-request", onsubmit: (e) => {
     e.preventDefault();
+    if (!draft.confirmed) return;
     run(async () => {
-      await api("POST", `/api/requests/${request.id}/child-name`, { tracking, ...draft });
+      await api("POST", `/api/requests/${request.id}/child-name`, { tracking, surname: draft.surname, given_name: draft.given_name });
       delete state.nameDrafts[key];
     });
   } },
@@ -501,35 +595,44 @@ function nameRequest(request, item) {
     h("p", null, t("Birth notice: ", "លេខតាមដាន៖ "), h("b", null, tracking)),
     field("surname", t("Surname", "នាមត្រកូល")),
     field("given_name", t("Given name", "នាមខ្លួន")),
-    h("button", { class: "primary", type: "submit", disabled: state.busy }, t("Send name for review", "ផ្ញើឈ្មោះឱ្យមន្ត្រីពិនិត្យ")));
+    confirmCorrect(tickId, draft, sync),
+    h("button", { class: "primary", type: "submit", id: sendId, disabled: state.busy || !draft.confirmed }, t("Send name for review", "ផ្ញើឈ្មោះឱ្យមន្ត្រីពិនិត្យ")));
 }
 
 function parentDetail(request) {
-  const send = h("button", { class: "primary", disabled: state.busy || !state.upload, onclick: () => sendDocument(request, state.upload) },
+  const holder = { get confirmed() { return state.uploadConfirmed; }, set confirmed(v) { state.uploadConfirmed = v; } };
+  const syncUpload = () => {
+    const sample = document.getElementById("send-sample");
+    if (sample) sample.disabled = state.busy || !state.uploadConfirmed;
+    const own = document.getElementById("send-doc");
+    if (own) own.disabled = state.busy || !state.upload || !state.uploadConfirmed;
+  };
+  const send = h("button", { class: "primary", id: "send-doc", disabled: state.busy || !state.upload || !state.uploadConfirmed, onclick: () => sendDocument(request, state.upload) },
     t("Send document", "ផ្ញើឯកសារ"));
   const item = "marriage_certificate";
   return [
     request.status === "ready" && h("div", { class: "pickup" },
       h("span", null, t("Ready! Show this pickup code at ", "រួចរាល់! បង្ហាញលេខកូដនេះនៅ "), communeName(request.commune)),
-      h("output", null, request.pickup_code),
-      h("small", null, t("Bring your identification.", "សូមយកអត្តសញ្ញាណបណ្ណ។"))),
+      h("output", null, request.pickup_code)),
     request.status === "rejected" && h("div", { class: "actionbox refused" },
       h("h3", null, t("Check your tracking number", "សូមពិនិត្យលេខតាមដាន")),
-      h("p", null, t("Use the number printed on your child’s hospital birth notice.", "ប្រើលេខនៅលើលិខិតជូនដំណឹងកំណើតរបស់កូនអ្នក។")),
-      h("button", { class: "primary", onclick: () => go("new") }, icon("plus", 17), t("New request", "សំណើថ្មី"))),
+      h("p", null, t("Please use the correct tracking number from your child’s birth notice.", "សូមប្រើលេខតាមដានត្រឹមត្រូវនៅលើលិខិតជូនដំណឹងកំណើតរបស់កូនអ្នក។")),
+      h("button", { class: "primary", id: "fix-number", onclick: () => go("new/" + request.id) }, icon("file", 17), t("Fix number", "កែលេខតាមដាន"))),
     request.status === "missing" && request.missing_items.filter((m) => m.startsWith("child_name:")).map((m) => nameRequest(request, m)),
     request.status === "missing" && request.missing_items.includes(item) && h("div", { class: "actionbox needed" },
       h("h3", null, icon("upload", 19), t("Needed from you: ", "ត្រូវការពីអ្នក៖ "), tr(MISSING_ITEMS[item] || [item, item])),
       h("p", null, t("MOI has no record of this document, so please send it.", "MOI មិនមានកំណត់ត្រាឯកសារនេះទេ។ សូមផ្ញើឯកសារនេះ។")),
-      h("button", { class: "primary", disabled: state.busy, onclick: () => sendDocument(request, sampleDocument()) },
-        icon("file", 17), t("Send sample certificate", "ផ្ញើសំបុត្រគំរូ")),
-      h("label", { class: "field" }, t("or choose your own file (PDF, JPG, PNG · 5 MB)", "ឬជ្រើសរើសឯកសារ (PDF, JPG, PNG · 5 MB)"),
-        h("input", { type: "file", accept: ".pdf,.jpg,.jpeg,.png", onchange: (e) => { state.upload = e.target.files[0] || null; send.disabled = !state.upload; } })),
-      send),
+      h("label", { class: "field" }, t("Choose your file (PDF, JPG, PNG · 5 MB)", "ជ្រើសរើសឯកសារ (PDF, JPG, PNG · 5 MB)"),
+        h("input", { type: "file", accept: ".pdf,.jpg,.jpeg,.png", onchange: (e) => { state.upload = e.target.files[0] || null; state.uploadConfirmed = false; render(); } })),
+      confirmCorrect("confirm-doc", holder, syncUpload),
+      h("div", { class: "chips" },
+        send,
+        h("button", { class: "secondary", id: "send-sample", disabled: state.busy || !state.uploadConfirmed, onclick: () => sendDocument(request, sampleDocument()) },
+          icon("file", 17), t("Demo: send sample certificate", "សាកល្បង៖ ផ្ញើសំបុត្រគំរូ")))),
     h("div", { class: "detail-grid" },
       h("section", { class: "panel" },
         h("div", { class: "panelhead" }, h("h2", null, t("Request timeline", "ដំណើរការសំណើ")), badge(request.status)),
-        timeline(request.events)),
+        timeline(request.events, request.status)),
       h("aside", { class: "panel summary" },
         h("h2", null, t("Approval details", "ព័ត៌មានការយល់ព្រម")),
         h("dl", null,
@@ -686,15 +789,6 @@ function officerDetail(item) {
     issued: t("Certificate already issued", "បានចេញសំបុត្រកំណើតរួចហើយ"),
     pending: t("Earlier request in progress", "មានសំណើមុនកំពុងដំណើរការ"),
   };
-  const replay = item.can_replay && item.data && h("div", { class: "demo-box replay" },
-    h("h3", null, icon("flask", 16), t("Security test: replay attack", "សាកល្បងសុវត្ថិភាព")),
-    h("p", null, t("Send the same token to MOI a second time.", "ផ្ញើសិទ្ធិដដែលទៅ MOI ម្តងទៀត។")),
-    h("button", { class: "secondary", "data-action": "replay", disabled: state.busy, onclick: () => run(async () => { await api("POST", `/commune/cases/${item.request_id}/replay`); }) },
-      t("Replay used token", "ប្រើសិទ្ធិម្តងទៀត")),
-    item.replay && h("p", { class: item.replay.refused ? "refused-line" : "error", role: "status" },
-      item.replay.refused
-        ? t("MOI refused: ", "MOI បានបដិសេធ៖ ") + tr(ERRORS[item.replay.code] || ERRORS.forbidden)
-        : "MOI accepted the replay. This is a bug."));
   return [
     h("div", { class: "case-top" }, badge(item.status), sim(t("Mock commune system", "ប្រព័ន្ធឃុំគំរូ")),
       h("small", null, item.tracking_numbers.join(", "))),
@@ -705,7 +799,6 @@ function officerDetail(item) {
         item.certificates.length > 0 && h("section", { class: "panel certificates" },
           h("h3", null, t("Certificates issued", "សំបុត្រកំណើតដែលបានចេញ")),
           item.certificates.map((c) => h("p", null, h("b", null, c.certificate_no), " · ", c.tracking, c.child_name ? " · " + c.child_name : ""))),
-        replay,
         check && h("div", { class: "registry-box" },
           h("h3", null, icon("building"), t("Duplicate check, all communes", "ការពិនិត្យឆ្លងសង្កាត់"), source("commune")),
           check.results.map((r) => h("div", { class: "registry-result" },
@@ -750,6 +843,8 @@ async function signOut() {
     state.items = [];
     state.nameDrafts = {};
     state.login = { persona: null, pin: "" };
+    seenStatus = null;
+    document.getElementById("push")?.remove();
   });
   go("overview");
 }
@@ -822,7 +917,7 @@ async function poll() {
     try {
       await loadItems();
       // Compare with what is on screen, so a change is never missed. The form is left alone.
-      if (!state.busy && state.route !== "new" && JSON.stringify(state.items) !== shownItems) render();
+      if (!state.busy && state.route.split("/")[0] !== "new" && JSON.stringify(state.items) !== shownItems) render();
     } catch (error) {
       if (error.code === "session_expired") { await signedOut(); render(); }
     }

@@ -18,6 +18,7 @@ DEMO_MODE = os.environ.get("FIRSTSTEPS_DEMO_MODE", "1") == "1"
 SESSION_SECONDS = 2 * 60 * 60
 CONSENT_SECONDS = 30 * 24 * 60 * 60
 TOKEN_SECONDS = 5 * 60
+QR_SECONDS = 30  # sign-in QR code lifetime (simulated CamDigiKey)
 MAX_CHILDREN = 4
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 FIELDS = ["birth_notice", "parent_identity", "parent_civil_status"]

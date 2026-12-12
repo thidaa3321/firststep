@@ -35,7 +35,6 @@
 .team-note { font-size: .8rem; color: #8a2d5c; background: #fbe8f1; border-radius: 8px; padding: 6px 10px; }
 .source.upload { color: #8a5300; background: #fff0d6; border-color: #efce8f; }
 .source.commune { color: #176448; background: #e2f1e6; border-color: #b3d9bf; }
-.demo-box.replay { margin-top: 16px; padding: 14px; }
 .refused-line { background: #fdeeec; color: #a02d22; border-radius: 8px; padding: 8px 12px; font-weight: 650; }
 a.switcher { text-decoration: none; color: inherit; }
 .office-select .field { margin: 0 0 14px; }
@@ -44,7 +43,6 @@ a.switcher { text-decoration: none; color: inherit; }
 @media (min-width: 760px) { .case-grid { grid-template-columns: minmax(250px, 2fr) minmax(0, 3fr); } }
 .panel.certificates { margin-bottom: 16px; padding: 14px 16px; }
 .certificates p { margin: 6px 0 0; }
-.demo-box.replay { margin: 0 0 16px; }
 
 /* Inside the demo split screen there is less room. */
 .embedded .content { padding-top: 12px; padding-bottom: 20px; }
@@ -76,7 +74,6 @@ a.switcher { text-decoration: none; color: inherit; }
 /* Fixes over the prototype's list and label styles. */
 .fields dt, .fields dd { margin: 0; padding: 0; line-height: 1.55; font-size: .9rem; }
 .fields { row-gap: 2px; align-items: baseline; }
-.replay h3 { display: flex; gap: 8px; align-items: center; }
 .embedded.officer-view .office-select { top: 8px; right: 230px; }
 .embedded.officer-view .office-select .field { display: flex; flex-direction: row; white-space: nowrap; }
 .embedded.officer-view .office-select select { width: auto; }
@@ -85,5 +82,33 @@ a.switcher { text-decoration: none; color: inherit; }
 
 /* Baby's name given by the parent */
 .name-request .field { display: grid; gap: 6px; margin: 12px 0; }
-.name-request input { width: 100%; min-width: 0; }
+.name-request input[type="text"] { width: 100%; min-width: 0; }
+.confirm-correct .check input { width: 17px; height: 17px; flex: 0 0 auto; margin: 0; }
 .source.parent { color: #176448; background: #e4f2e9; border-color: #b3d9bf; }
+
+/* "Make sure everything is correct" before sending a missing item */
+.confirm-correct { border: 1px solid #efce8f; background: #fffaf0; border-radius: 10px; padding: 10px 12px; margin: 12px 0; }
+.confirm-correct p { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 8px; color: #6b4a00; }
+.confirm-correct .check { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+
+/* Timeline: green done, yellow waiting, red problem, grey withdrawn */
+.step-mark.done { color: #176448; background: #dff1e4; }
+.step-mark.current { color: #8a5a00; background: #ffecb3; }
+.step-mark.problem { color: #b42318; background: #fde4e1; }
+.step-mark.stopped { color: #5f6b66; background: #eceeed; }
+.timeline li.problem b { color: #b42318; }
+
+/* Sign-in QR countdown */
+.qr-timer { text-align: center; font-size: .8rem; color: var(--muted); margin: -4px 0 10px; font-variant-numeric: tabular-nums; }
+
+/* Simulated push notification, drawn at the top of the phone. */
+.push { position: fixed; z-index: 50; top: 10px; left: 50%; transform: translateX(-50%); width: min(380px, calc(100% - 20px)); display: flex; gap: 10px; align-items: flex-start; text-align: left; font: inherit; color: #1c3430; background: rgba(255, 255, 255, .97); border: 1px solid #dde6df; border-left: 4px solid #176448; border-radius: 16px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(20, 33, 29, .25); cursor: pointer; animation: push-in .35s ease-out; }
+.push.rejected { border-left-color: #c8473c; }
+.push.missing { border-left-color: #d49a1f; }
+.push-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #176448; color: #fff; }
+.push-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.push-text small { font-size: .7rem; color: #526964; }
+.push-text b { font-size: .92rem; }
+.push-text span { font-size: .82rem; color: #2f4843; }
+@keyframes push-in { from { transform: translate(-50%, -130%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .push { animation: none; } }

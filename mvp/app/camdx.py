@@ -114,11 +114,13 @@ def call(sender: str, receiver: str, method: str, path: str, *, label: str,
 
 
 def record(sender: str, receiver: str, label: str, method: str, path: str, status: int,
-           started: float, sent, received) -> None:
-    """One line in the exchange log. Callers pass values that are already masked."""
+           started: float, sent, received, via: str = "simulated") -> None:
+    """One line in the exchange log. Callers pass values that are already masked.
+    via: "simulated" (our CamDX between FirstSteps, commune and MOI) or "sandbox"
+    (the organisers' CamDX hackathon sandbox, which holds the MOI registry)."""
     with _lock:
         _log.append({
-            "seq": next(_sequence), "at": now_iso(), "from": sender, "to": receiver,
+            "seq": next(_sequence), "at": now_iso(), "from": sender, "to": receiver, "via": via,
             "label": label, "method": method, "path": path, "status": status,
             "ok": 200 <= status < 300,
             "ms": round((time.perf_counter() - started) * 1000),

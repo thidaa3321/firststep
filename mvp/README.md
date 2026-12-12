@@ -29,8 +29,8 @@ Open **http://localhost:8000** (use Chrome or Edge).
 
 | Page | What it shows |
 |---|---|
-| http://localhost:8000 | Demo screen: parent's phone, commune officer, live data exchange log |
-| http://localhost:8000/portal | The parent portal full size |
+| http://localhost:8000 | Demo screen: parent's phone and the live data exchange log. The commune officer's steps run automatically in the background (simulated officer in `app/static/demo.js`, calling the commune's existing officer API) |
+| http://localhost:8000/portal | The parent portal full size (not linked from the demo screen) |
 | `app/static/index.html` opened as a file | **Offline backup** if the server will not start. Browser-only imitation, no security |
 
 Restarting the server, or pressing **Reset demo**, starts again from nothing.
@@ -66,14 +66,18 @@ with the team's bearer token. All of them appear live in the log, with ids and n
 | Part | State |
 |---|---|
 | Web app, FirstSteps API | **Built** |
+| Mobile app | Simulated: the web app is shown in a phone frame. Pitched as a mobile app (or part of an app parents already use) |
+| Push notifications | Simulated: a banner at the top of the phone when the parent must act (refused, something missing) or the certificate is ready. No family data in the text |
 | Ed25519 signed consent record, consent token and MOI reply | **Built** |
 | Token checks: signature, expiry, one use, right commune, parent matches child | **Built** and tested |
 | Sessions, access control, input and upload checks | **Built** and tested |
 | CamDigiKey login and PIN | Simulated. The sample PIN never leaves the browser |
+| Sign-in QR code | Simulated. A new code every 30 seconds, with a seconds countdown; each code carries its expiry time. Nobody scans it in the demo |
+| Parent confirms before sending a missing item | **Built**: a "make sure everything is correct" tick box gates the send button; editing clears the tick |
 | MOI data: birth notices, people, ID documents, birth and marriage records | **Live** from the organisers' CamDX sandbox, MOI routes only. Read-only, synthetic |
 | MOI data the sandbox does not hold | **Team mock data** (`data/moi_supplement.json`), marked on screen |
 | CamDX between FirstSteps and the commune | Simulated: real HTTP calls with an `X-Road-Client` header that a browser cannot forge. The sandbox has no route for this |
-| Commune system | Mock with its own keys |
+| Commune system | Mock with its own keys. In the demo its officer steps run automatically: `demo.js` calls the mock's officer API, the commune mock itself is unchanged. A real officer reviews and issues |
 | MOI checking our consent token | Ours. The sandbox is read-only and cannot check consent |
 | Writing the new birth record back to MOI | Not possible: the sandbox is read-only. Certificates issued in the demo are kept by the commune mock |
 | Hospital sending birth notices | The sandbox's birth notices stand in for this |
@@ -104,7 +108,7 @@ Keys are created on first run in `keys/` and are never committed. The CamDX sand
 | Commune → MOI | `POST /moi/release` | Exchange a token for data. MOI checks the token, then reads the CamDX sandbox |
 | MOI, commune → CamDX sandbox (organisers) | `GET /moi/open-api/v1/people/{id}`, `/people/{id}/birth-notices`, `/people/{id}/identity-documents`, `/people/{id}/civil-records`, `/civil-records?record_type=BIRTH&birth_notice_id=…` | Read-only MOI data, `Authorization: Bearer` team token |
 | Officer | `POST /commune/demo-login`, `GET /commune/cases` | Officer session and queue |
-| Officer | `POST /commune/cases/{id}/duplicate-check`, `fetch`, `review`, `issue`, `collect`, `replay` | Work a case |
+| Officer | `POST /commune/cases/{id}/duplicate-check`, `fetch`, `review`, `issue`, `collect` | Work a case |
 | Demo screen | `GET /api/camdx-log`, `POST /api/demo/reset` | Log and reset |
 
 ## Files
@@ -129,7 +133,7 @@ docs/               data dictionary, demo script
 |---|---|---|
 | Birth notices, people, ID documents, birth and marriage records | **Organisers**: CamDX hackathon sandbox v1.0, synthetic | Read live from `https://sbh-api.tsc.gov.kh`, MOI routes |
 | Copy of the records the demo uses, for tests and the offline backup | **Organisers**: live sandbox replies saved 12 Dec | `data/sandbox_copy.json` |
-| Mother of `BIRTH-NOTICE-0007`; new babies on `BIRTH-NOTICE-9001`, `9002` for real sandbox couples; time and weight at birth, place name, nationality, address, one lost ID number, commune ↔ area link | **Team**, invented. Ids start with `TEAM-` | `data/moi_supplement.json` |
+| Mother of `BIRTH-NOTICE-0007`; new babies on `BIRTH-NOTICE-9001`, `9002` and twins on `9003`, `9004` (twins' mother `TEAM-PERSON-0006`, second twin unnamed); time and weight at birth, place name, nationality, address, one lost ID number, commune ↔ area link | **Team**, invented. Ids start with `TEAM-` | `data/moi_supplement.json` |
 | Communes, demo personas | **Team**. Persona names are copied from the sandbox | `data/communes.json`, `data/personas.json` |
 
 The event mentor agreed that the team may add mock data where the sandbox has gaps (12 Dec).

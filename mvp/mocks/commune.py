@@ -63,7 +63,7 @@ def new_case(body: NewCase, request: Request):
         "tracking_numbers": body.tracking_numbers, "commune": body.commune,
         "status": "received", "created_at": now_iso(), "order": len(_cases),
         "registry_check": None, "data": None, "gaps": [], "uploads": [],
-        "used_token": None, "certificates": [], "replay": None, "names": {},
+        "used_token": None, "certificates": [], "names": {},
     }
     return {"accepted": True}
 
@@ -175,7 +175,6 @@ def _view(case: dict) -> dict:
     hidden = {"used_token", "uploads", "order"}
     view = {k: v for k, v in case.items() if k not in hidden}
     view["uploads"] = [{k: v for k, v in u.items() if k != "content"} for u in case["uploads"]]
-    view["can_replay"] = case["used_token"] is not None
     return view
 
 
@@ -297,24 +296,6 @@ def fetch_from_moi(request_id: str, request: Request):
         status = "missing" if reply["gaps"] else "review"
         _push_status(case, status, missing_items=[g["code"] for g in reply["gaps"]])
         case["data"], case["gaps"], case["status"] = reply["data"], reply["gaps"], status
-        return _view(case)
-
-
-@router.post("/cases/{request_id}/replay")
-def replay(request_id: str, request: Request):
-    """Security demo: send the already used token to MoI again."""
-    require_demo_mode()
-    with _lock:
-        case = _case(request_id, _officer(request, write=True))
-        if not case["used_token"]:
-            raise ApiError(409, "out_of_date")
-        again = camdx.call(_member(case), "moi", "POST", "/moi/release",
-                           label="REPLAY of a used token",
-                           json={"request_id": request_id, "consent_token": case["used_token"]})
-        case["replay"] = {
-            "at": now_iso(), "refused": again.status_code != 200,
-            "code": camdx.error_code(again) if again.status_code != 200 else None,
-        }
         return _view(case)
 
 

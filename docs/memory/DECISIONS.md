@@ -181,3 +181,19 @@
 - **Rejected:** a document upload for the name; the officer typing it.
 - **Why:** team lead's scenarios and answers.
 - **Would change if:** the legal naming rules differ (not checked).
+
+## D28. One 3-minute demo run, no officer screen (12 Dec)
+- **Picked:** one account, MEAS Visal with twins (9003/9004). Story in one run: wrong number refused
+  by MOI → **Fix number** (new request, new approval) → MOI releases with two gaps (no marriage
+  record, second twin unnamed) → parent sends both → ready for collection. Twins' mother is team
+  mock `TEAM-PERSON-0006`, so MOI has no marriage record. Other four accounts hidden from sign-in
+  (`"hidden": true` in personas.json), kept for tests.
+- **Picked:** no officer pane. `demo.js` plays the officer by calling the commune mock's existing
+  officer API (1.5 s per step, auto-accepts what the parent sent). Commune mock code unchanged.
+  Data exchange log kept as proof of the flow.
+- **Picked:** pitched as a mobile app, shown as a web app in a phone frame. Simulated push banner
+  (refused / action needed / ready), generic text, no family data. No SIMULATED tag on the
+  banner itself (team lead: keep it realistic); the header says the mobile app is simulated.
+- **Rejected:** a server-side "load sample requests" endpoint; real web push (needs HTTPS).
+- **Why:** 3-minute slot. Mentor: change only our own system, not the commune's.
+- **Would change if:** judges want to see the officer's side (portal.html?view=officer still works).

@@ -95,6 +95,9 @@ VICHET, KOSAL, RAKSMEY, SOCHEATA = "PERSON-0067", "PERSON-0007", "PERSON-0061", 
 SREYPICH, BOPHA, RAKSMEYS_CHILD, UNNAMED = (
     "BIRTH-NOTICE-9001", "BIRTH-NOTICE-0007", "BIRTH-NOTICE-0008", "BIRTH-NOTICE-9002")
 MADE_UP = "BIRTH-NOTICE-9999"
+# 5 Visal (MEAS): twins on team notices 9003 and 9004. Their mother is a team person, so MOI
+#   has no marriage record; the second twin has no name yet. This is the main demo run.
+VISAL, TWINS = "PERSON-0062", ["BIRTH-NOTICE-9003", "BIRTH-NOTICE-9004"]
 
 
 def new_request(user, tracking, commune="tonle-bassac"):
@@ -117,7 +120,7 @@ def status_of(user, request_id):
 
 
 def sandbox_calls():
-    return [e for e in camdx.log_entries() if e["to"] == "camdx-sandbox"]
+    return [e for e in camdx.log_entries() if e["via"] == "sandbox"]
 
 
 # ------------------------------------------------------------- demo stories
@@ -151,6 +154,42 @@ def test_1b_requesting_the_same_child_again_is_caught_as_duplicate():
     assert case["status"] == "duplicate"
     assert case["registry_check"]["results"][0]["outcome"] == "issued"
     assert status_of(dad, again)["status"] == "duplicate"
+
+
+def test_5_twins_demo_story():
+    """The demo run: a wrong number is refused, the parent fixes it with a new approval, then
+    MOI's gaps (second twin's name, marriage record) are filled and two certificates issued."""
+    dad, clerk = parent(VISAL), officer()
+    wrong = checked(dad, clerk, [TWINS[0], MADE_UP])
+    case = clerk.post(f"/commune/cases/{wrong}/fetch").json()
+    assert case["status"] == "rejected" and case["data"] is None
+    assert status_of(dad, wrong)["status"] == "rejected"
+
+    rid = checked(dad, clerk, TWINS)  # "Fix number": a new request, a new approval
+    case = clerk.post(f"/commune/cases/{rid}/fetch").json()
+    assert case["status"] == "missing"
+    assert [g["code"] for g in case["gaps"]] == [f"child_name:{TWINS[1]}", "marriage_certificate"]
+    assert [c["child_name"] for c in case["data"]["children"]] == ["MEAS Chanthy", None]
+    assert {p["name"] for p in case["data"]["parents"]} == {"MEAS Visal", "KEO Sophea"}
+    assert "marriage" not in case["data"]
+    assert status_of(dad, rid)["missing_items"] == [f"child_name:{TWINS[1]}", "marriage_certificate"]
+
+    named = dad.post(f"/api/requests/{rid}/child-name",
+                     json={"tracking": TWINS[1], "surname": "MEAS", "given_name": "Chantha"})
+    assert named.status_code == 200 and named.json()["status"] == "missing"
+    sent = dad.post(f"/api/requests/{rid}/uploads", data={"item": "marriage_certificate"},
+                    files={"file": ("x.pdf", PDF)})
+    assert sent.status_code == 200 and sent.json()["status"] == "review"
+    assert clerk.post(f"/commune/cases/{rid}/review", json={"accept": True}).status_code == 200
+    issued = clerk.post(f"/commune/cases/{rid}/issue").json()
+    assert [c["child_name"] for c in issued["certificates"]] == ["MEAS Chanthy", "MEAS Chantha"]
+    assert status_of(dad, rid)["status"] == "ready"
+    assert status_of(dad, wrong)["status"] == "rejected"
+
+
+def test_sign_in_lists_only_the_demo_parent():
+    shown = [p["name"] for p in httpx.get(f"{BASE}/api/demo/personas").json() if not p.get("hidden")]
+    assert shown == ["MEAS Visal"]
 
 
 def test_4_unnamed_baby_parent_names_it_after_the_check():
@@ -381,15 +420,18 @@ def release(rid, token, commune="tonle-bassac"):
                       json={"request_id": rid, "consent_token": token})
 
 
-def test_replayed_token_is_refused():
+def test_used_token_is_refused():
+    """No longer a button in the web app, but MOI must still refuse a token used once."""
+    rid = checked(parent(KOSAL), officer(), [BOPHA])
+    token = get_token(rid)
+    assert release(rid, token).status_code == 200
+    assert release(rid, token).json() == {"code": "token_already_used"}
+
+
+def test_no_new_token_once_data_is_released():
     dad, clerk = parent(KOSAL), officer()
     rid = checked(dad, clerk, [BOPHA])
     clerk.post(f"/commune/cases/{rid}/fetch")
-    case = clerk.post(f"/commune/cases/{rid}/replay").json()
-    assert case["replay"] == {"at": case["replay"]["at"], "refused": True,
-                              "code": "token_already_used"}
-    assert camdx.log_entries()[-1]["ok"] is False
-    # And FirstSteps will not issue another token for released data.
     again = camdx.call("commune:tonle-bassac", "firststeps", "POST",
                        f"/api/requests/{rid}/consent-token", label="test", json={})
     assert again.status_code == 409
@@ -524,7 +566,7 @@ def test_exchange_log_holds_no_family_data():
     text = json.dumps(httpx.get(f"{BASE}/api/camdx-log").json(), ensure_ascii=False)
     for secret in FAMILY_DATA + (BOPHA, KOSAL, "PERSON-0060", fake_sandbox.TOKEN):
         assert secret not in text
-    assert "/moi/release" in text and "camdx-sandbox" in text
+    assert "/moi/release" in text and "moi-registry" in text
 
 
 # ------------------------------------------------------------- input checks

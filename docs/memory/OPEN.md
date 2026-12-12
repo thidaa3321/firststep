@@ -19,6 +19,7 @@
 | N9 | Re-render `mvp/docs/data-flow.png`: it still shows GDI and invented data | Thida |
 | N10 | Deck slide on interoperability and DPI (criterion C1.4, 10%) | Thida |
 | N11 | Khmer check now includes new strings: MOI = ក្រសួងមហាផ្ទៃ, "added by team" note, persona stories | Sophanit |
+| N12 | Click through the new 3-minute run in Edge (`mvp/docs/DEMO-SCRIPT.md`); Khmer check of the push texts and **Fix number** | Thida, Sophanit |
 
 Not built (decided to skip): rate limits, commune kill switch, HTTPS, officer passwords.
 
@@ -52,7 +53,7 @@ None.
 - [x] Demo data seeded (11 Dec)
 - [x] Login to "ready for collection" runs end to end (11 Dec)
 - [x] Missing item reported, uploaded, reviewed (11 Dec)
-- [x] Replayed token rejected on screen (11 Dec)
+- [x] Replayed token rejected (11 Dec). Removed from the screen on 12 Dec (team lead); still enforced and tested
 - [x] Wrong tracking number rejected on screen (11 Dec)
 - [x] Works against the organisers' CamDX sandbox with our token (12 Dec)
 - [ ] Backup recording in case the live demo fails

@@ -14,25 +14,20 @@
       <small>One approval, one birth certificate</small>
     </div>
     <p class="labels">
-      <b>SIMULATED</b> CamDigiKey &amp; CamDX · <b>MOCK</b> commune · <b>MOI data</b> from the organisers' CamDX sandbox, gaps filled with <b>team mock data</b>
+      <b>SIMULATED</b> mobile app (browser prototype), CamDigiKey &amp; CamDX · <b>MOCK</b> commune, officer steps run automatically · <b>MOI data</b> from the organisers' CamDX sandbox, gaps filled with <b>team mock data</b>
     </p>
     <div class="buttons">
-      <a href="portal.html" target="_blank" rel="noopener">Full parent portal</a>
       <button id="reset" type="button">Reset demo</button>
     </div>
   </header>
 
   <main>
     <section class="pane parent">
-      <h2>1 · Parent’s phone <span>FirstSteps web app</span></h2>
+      <h2>1 · Parent’s phone <span>FirstSteps mobile app (simulated)</span></h2>
       <div class="phone"><iframe id="parent" title="Parent view"></iframe></div>
     </section>
-    <section class="pane officer">
-      <h2>2 · Commune officer <span>Mock commune system</span></h2>
-      <div class="screen"><iframe id="officer" title="Commune officer view"></iframe></div>
-    </section>
     <section class="pane log">
-      <h2>3 · Data exchange log <span id="logkind">Simulated CamDX · real HTTP calls · click a line</span></h2>
+      <h2>2 · Data exchange log <span id="logkind">Every institution talks through CamDX · real HTTP calls · click a line</span> <span id="officer-status" class="officer-status"></span></h2>
       <div class="logbody">
         <ol id="lines"><li class="none">No calls yet.</li></ol>
         <pre id="detail" aria-live="polite">Click a line to see the masked token and reply.</pre>

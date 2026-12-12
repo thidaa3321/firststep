@@ -65,4 +65,15 @@ const MISSING_ITEMS = {
   marriage_certificate: ["Marriage certificate", "សំបុត្រអាពាហ៍ពិពាហ៍"],
 };
 
+/* Simulated push: [title, text]. No family data, because a real one shows on the lock screen. */
+const PUSH = {
+  rejected: [["Please check your request", "សូមពិនិត្យសំណើរបស់អ្នក"],
+    ["A birth notice number could not be verified. Tap to fix it.", "លេខលិខិតជូនដំណឹងកំណើតមិនអាចផ្ទៀងផ្ទាត់បានទេ។ ចុចដើម្បីកែ។"]],
+  missing: [["Action needed", "ត្រូវការសកម្មភាពពីអ្នក"],
+    ["Your commune office needs something from you. Tap to see what.", "ឃុំ ឬសង្កាត់ត្រូវការព័ត៌មានពីអ្នក។ ចុចដើម្បីមើល។"]],
+  ready: [["Ready to collect", "អាចមកទទួលបាន"],
+    ["Your birth certificate is ready. Bring your ID to the commune office.", "សំបុត្រកំណើតរួចរាល់ហើយ។ សូមយកអត្តសញ្ញាណបណ្ណមកឃុំ ឬសង្កាត់។"]],
+};
+
 const SAMPLE_PIN = "246810";
+const QR_SECONDS = 30;

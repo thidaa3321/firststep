@@ -5,8 +5,46 @@
   },
   "_new_birth_notices": "New babies for real sandbox couples. Every sandbox birth except BIRTH-NOTICE-0007 is already registered, so these stand in for births the hospital has just reported. Same shape as the sandbox BirthNotice. Numbers 9001+ stay clear of the sandbox's 0001-0031.",
   "new_birth_notices": [
-    {"id": "BIRTH-NOTICE-9001", "child_id": "TEAM-PERSON-0002", "parent_id": "PERSON-0067", "facility_id": "FACILITY-0001", "birth_date": "2026-12-05", "notice_date": "2026-12-05", "area_id": "GEO-AREA-0003", "status": "REPORTED"},
-    {"id": "BIRTH-NOTICE-9002", "child_id": "TEAM-PERSON-0003", "parent_id": "PERSON-0064", "facility_id": "FACILITY-0001", "birth_date": "2026-12-06", "notice_date": "2026-12-06", "area_id": "GEO-AREA-0003", "status": "REPORTED"}
+    {
+      "id": "BIRTH-NOTICE-9001",
+      "child_id": "TEAM-PERSON-0002",
+      "parent_id": "PERSON-0067",
+      "facility_id": "FACILITY-0001",
+      "birth_date": "2026-12-05",
+      "notice_date": "2026-12-05",
+      "area_id": "GEO-AREA-0003",
+      "status": "REPORTED"
+    },
+    {
+      "id": "BIRTH-NOTICE-9002",
+      "child_id": "TEAM-PERSON-0003",
+      "parent_id": "PERSON-0064",
+      "facility_id": "FACILITY-0001",
+      "birth_date": "2026-12-06",
+      "notice_date": "2026-12-06",
+      "area_id": "GEO-AREA-0003",
+      "status": "REPORTED"
+    },
+    {
+      "id": "BIRTH-NOTICE-9003",
+      "child_id": "TEAM-PERSON-0004",
+      "parent_id": "PERSON-0062",
+      "facility_id": "FACILITY-0001",
+      "birth_date": "2026-12-07",
+      "notice_date": "2026-12-07",
+      "area_id": "GEO-AREA-0003",
+      "status": "REPORTED"
+    },
+    {
+      "id": "BIRTH-NOTICE-9004",
+      "child_id": "TEAM-PERSON-0005",
+      "parent_id": "PERSON-0062",
+      "facility_id": "FACILITY-0001",
+      "birth_date": "2026-12-07",
+      "notice_date": "2026-12-07",
+      "area_id": "GEO-AREA-0003",
+      "status": "REPORTED"
+    }
   ],
   "birth_notices": {
     "BIRTH-NOTICE-0007": {
@@ -26,6 +64,18 @@
       "birth_weight_g": 2990,
       "place_of_birth": "Tonle Bassac community clinic (FACILITY-0001)",
       "other_parent_id": "PERSON-0065"
+    },
+    "BIRTH-NOTICE-9003": {
+      "time_of_birth": "08:10",
+      "birth_weight_g": 2450,
+      "place_of_birth": "Tonle Bassac community clinic (FACILITY-0001)",
+      "other_parent_id": "TEAM-PERSON-0006"
+    },
+    "BIRTH-NOTICE-9004": {
+      "time_of_birth": "08:16",
+      "birth_weight_g": 2380,
+      "place_of_birth": "Tonle Bassac community clinic (FACILITY-0001)",
+      "other_parent_id": "TEAM-PERSON-0006"
     }
   },
   "people": {
@@ -51,10 +101,58 @@
       "dob": "2026-12-06",
       "gender": "M"
     },
-    "PERSON-0007": {"nationality": "Cambodian", "address": "Tonle Bassac, Phnom Penh"},
-    "PERSON-0064": {"nationality": "Cambodian", "address": "Tonle Bassac, Phnom Penh"},
-    "PERSON-0065": {"nationality": "Cambodian", "address": "Tonle Bassac, Phnom Penh", "id_number": "TEAM-DOC-0065"},
-    "PERSON-0067": {"nationality": "Cambodian", "address": "Tonle Bassac, Phnom Penh"},
-    "PERSON-0068": {"nationality": "Cambodian", "address": "Tonle Bassac, Phnom Penh"}
+    "PERSON-0007": {
+      "nationality": "Cambodian",
+      "address": "Tonle Bassac, Phnom Penh"
+    },
+    "PERSON-0064": {
+      "nationality": "Cambodian",
+      "address": "Tonle Bassac, Phnom Penh"
+    },
+    "PERSON-0065": {
+      "nationality": "Cambodian",
+      "address": "Tonle Bassac, Phnom Penh",
+      "id_number": "TEAM-DOC-0065"
+    },
+    "PERSON-0067": {
+      "nationality": "Cambodian",
+      "address": "Tonle Bassac, Phnom Penh"
+    },
+    "PERSON-0068": {
+      "nationality": "Cambodian",
+      "address": "Tonle Bassac, Phnom Penh"
+    },
+    "TEAM-PERSON-0004": {
+      "full_name": "MEAS Chanthy",
+      "full_name_kh": "មាស ចន្ធី",
+      "dob": "2026-12-07",
+      "gender": "F"
+    },
+    "TEAM-PERSON-0005": {
+      "_note": "Second twin not named yet: the birth notice has no name. The parent supplies it later.",
+      "full_name": null,
+      "full_name_kh": null,
+      "dob": "2026-12-07",
+      "gender": "M"
+    },
+    "PERSON-0061": {
+      "nationality": "Cambodian",
+      "address": "Tonle Bassac, Phnom Penh",
+      "id_number": "TEAM-DOC-0061"
+    },
+    "PERSON-0062": {
+      "nationality": "Cambodian",
+      "address": "Tonle Bassac, Phnom Penh"
+    },
+    "TEAM-PERSON-0006": {
+      "_note": "Mother of the twins. Not in the sandbox, so MOI holds no marriage record for her and MEAS Visal.",
+      "full_name": "KEO Sophea",
+      "full_name_kh": "កែវ សុភា",
+      "dob": "1993-03-21",
+      "gender": "F",
+      "nationality": "Cambodian",
+      "id_number": "TEAM-DOC-0006",
+      "address": "Tonle Bassac, Phnom Penh"
+    }
   }
 }

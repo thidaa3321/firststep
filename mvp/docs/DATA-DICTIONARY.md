@@ -35,6 +35,9 @@ Released by MOI to the commune named in the token, and to nobody else.
 New births: every sandbox birth except `BIRTH-NOTICE-0007` is already registered, so notices
 `BIRTH-NOTICE-9001` and `9002` are team mock births for real sandbox couples (CHAN Vichet and
 LY Socheata; TEP Socheata and MEAS Sopheak). Their parents, IDs and marriages still come from MOI.
+The twins `9003`, `9004` (the main demo) are team mock births for MEAS Visal (sandbox) and
+KEO Sophea (`TEAM-PERSON-0006`, team mock). MOI has no marriage record for the pair, and the
+second twin has no name yet, so the parent supplies both.
 
 ## Unnamed baby
 

@@ -34,7 +34,8 @@ const OFFLINE_DATA = {
    ],
    "tracking": [
     "BIRTH-NOTICE-9001"
-   ]
+   ],
+   "hidden": true
   },
   {
    "ref": "PERSON-0007",
@@ -46,7 +47,8 @@ const OFFLINE_DATA = {
    ],
    "tracking": [
     "BIRTH-NOTICE-0007"
-   ]
+   ],
+   "hidden": true
   },
   {
    "ref": "PERSON-0061",
@@ -58,7 +60,8 @@ const OFFLINE_DATA = {
    ],
    "tracking": [
     "BIRTH-NOTICE-0007"
-   ]
+   ],
+   "hidden": true
   },
   {
    "ref": "PERSON-0064",
@@ -70,6 +73,20 @@ const OFFLINE_DATA = {
    ],
    "tracking": [
     "BIRTH-NOTICE-9002"
+   ],
+   "hidden": true
+  },
+  {
+   "ref": "PERSON-0062",
+   "name": "MEAS Visal",
+   "kh": "មាស វិសាល",
+   "story": [
+    "Twins: one approval, two certificates",
+    "កូនភ្លោះ៖ យល់ព្រមម្តង សំបុត្រកំណើតពីរ"
+   ],
+   "tracking": [
+    "BIRTH-NOTICE-9003",
+    "BIRTH-NOTICE-9004"
    ]
   }
  ],
@@ -205,11 +222,15 @@ const OFFLINE_DATA = {
       "name": "SENG Raksmey",
       "name_kh": "សេង រស្មី",
       "date_of_birth": "1986-12-31",
-      "nationality": null,
-      "id_number": null,
-      "address": null,
+      "nationality": "Cambodian",
+      "id_number": "TEAM-DOC-0061",
+      "address": "Tonle Bassac, Phnom Penh",
       "source": "moi",
-      "added_by_team": []
+      "added_by_team": [
+       "nationality",
+       "id_number",
+       "address"
+      ]
      }
     ]
    },
@@ -440,6 +461,148 @@ const OFFLINE_DATA = {
      "tracking": "BIRTH-NOTICE-9002",
      "label": "Baby's name",
      "kh": "ឈ្មោះទារក"
+    }
+   ]
+  },
+  {
+   "tracking": "BIRTH-NOTICE-9003",
+   "parent_id": "PERSON-0062",
+   "guardian_id": null,
+   "data": {
+    "children": [
+     {
+      "tracking": "BIRTH-NOTICE-9003",
+      "child_name": "MEAS Chanthy",
+      "child_name_kh": "មាស ចន្ធី",
+      "sex": "Female",
+      "date_of_birth": "2026-12-07",
+      "time_of_birth": "08:10",
+      "place_of_birth": "Tonle Bassac community clinic (FACILITY-0001)",
+      "birth_weight_g": 2450,
+      "source": "team",
+      "added_by_team": [
+       "child_name",
+       "sex",
+       "date_of_birth",
+       "time_of_birth",
+       "place_of_birth",
+       "birth_weight_g"
+      ]
+     }
+    ],
+    "parents": [
+     {
+      "role": "mother",
+      "name": "KEO Sophea",
+      "name_kh": "កែវ សុភា",
+      "date_of_birth": "1993-03-21",
+      "nationality": "Cambodian",
+      "id_number": "TEAM-DOC-0006",
+      "address": "Tonle Bassac, Phnom Penh",
+      "source": "team",
+      "added_by_team": [
+       "name",
+       "date_of_birth",
+       "nationality",
+       "id_number",
+       "address"
+      ]
+     },
+     {
+      "role": "father",
+      "name": "MEAS Visal",
+      "name_kh": "មាស វិសាល",
+      "date_of_birth": "1977-10-28",
+      "nationality": "Cambodian",
+      "id_number": "DOC-0183",
+      "address": "Tonle Bassac, Phnom Penh",
+      "source": "moi",
+      "added_by_team": [
+       "nationality",
+       "address"
+      ]
+     }
+    ]
+   },
+   "gaps": [
+    {
+     "code": "marriage_certificate",
+     "label": "Marriage certificate",
+     "kh": "សំបុត្រអាពាហ៍ពិពាហ៍"
+    }
+   ]
+  },
+  {
+   "tracking": "BIRTH-NOTICE-9004",
+   "parent_id": "PERSON-0062",
+   "guardian_id": null,
+   "data": {
+    "children": [
+     {
+      "tracking": "BIRTH-NOTICE-9004",
+      "child_name": null,
+      "child_name_kh": null,
+      "sex": "Male",
+      "date_of_birth": "2026-12-07",
+      "time_of_birth": "08:16",
+      "place_of_birth": "Tonle Bassac community clinic (FACILITY-0001)",
+      "birth_weight_g": 2380,
+      "source": "team",
+      "added_by_team": [
+       "child_name",
+       "sex",
+       "date_of_birth",
+       "time_of_birth",
+       "place_of_birth",
+       "birth_weight_g"
+      ]
+     }
+    ],
+    "parents": [
+     {
+      "role": "mother",
+      "name": "KEO Sophea",
+      "name_kh": "កែវ សុភា",
+      "date_of_birth": "1993-03-21",
+      "nationality": "Cambodian",
+      "id_number": "TEAM-DOC-0006",
+      "address": "Tonle Bassac, Phnom Penh",
+      "source": "team",
+      "added_by_team": [
+       "name",
+       "date_of_birth",
+       "nationality",
+       "id_number",
+       "address"
+      ]
+     },
+     {
+      "role": "father",
+      "name": "MEAS Visal",
+      "name_kh": "មាស វិសាល",
+      "date_of_birth": "1977-10-28",
+      "nationality": "Cambodian",
+      "id_number": "DOC-0183",
+      "address": "Tonle Bassac, Phnom Penh",
+      "source": "moi",
+      "added_by_team": [
+       "nationality",
+       "address"
+      ]
+     }
+    ]
+   },
+   "gaps": [
+    {
+     "code": "child_name:BIRTH-NOTICE-9004",
+     "tracking": "BIRTH-NOTICE-9004",
+     "label": "Baby's name",
+     "kh": "ឈ្មោះទារក"
+    },
+    {
+     "code": "marriage_certificate",
+     "label": "Marriage certificate",
+     "kh": "សំបុត្រអាពាហ៍ពិពាហ៍"
     }
    ]
   }

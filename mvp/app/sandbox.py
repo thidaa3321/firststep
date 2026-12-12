@@ -61,8 +61,8 @@ def get(path: str, *, caller: str, label: str, params: dict | None = None):
     received = _summary(body)
     if response is not None and response.headers.get("x-correlation-id"):
         received = {**(received or {}), "correlation_id": response.headers["x-correlation-id"]}
-    camdx.record(caller, "camdx-sandbox", label, "GET", shown_path, status, started,
-                 {"auth": "Bearer •••"}, received)
+    camdx.record(caller, "moi-registry", label, "GET", shown_path, status, started,
+                 {"auth": "Bearer •••"}, received, via="sandbox")
 
     if response is None or status >= 500:
         raise ApiError(502, "moi_unavailable")

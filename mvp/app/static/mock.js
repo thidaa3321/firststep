@@ -26,7 +26,7 @@ const MockApi = (() => {
 
   function log(state, from, to, label, path, status = 200, reply = null) {
     state.log.push({
-      seq: ++state.seq, at: now(), from, to, label, method: "POST", path, status,
+      seq: ++state.seq, at: now(), from, to, via: "simulated", label, method: "POST", path, status,
       ok: status < 300, sent: { note: "offline backup: no real call was made" }, received: reply,
     });
   }
@@ -44,7 +44,6 @@ const MockApi = (() => {
     request_id: c.id, reference: c.reference, commune: c.commune, tracking_numbers: c.tracking_numbers,
     status: c.status, created_at: c.created_at, registry_check: c.registry_check, data: c.data,
     gaps: c.gaps, uploads: c.uploads, names: c.names, certificates: c.certificates, pickup_code: c.pickup_code,
-    replay: c.replay, can_replay: c.released,
   });
 
   /* Same answers as the server gives, worked out in advance by make_offline_data.py. */
@@ -95,9 +94,6 @@ const MockApi = (() => {
       const status = answer.gaps.length ? "missing" : "review";
       tell(status);
       move(c, status);
-    } else if (action === "replay") {
-      c.replay = { at: now(), refused: true, code: "token_already_used" };
-      log(state, me, "moi", "REPLAY of a used token", "/moi/release", 409, { code: "token_already_used" });
     } else if (action === "review") {
       const uploads = c.uploads.filter((u) => u.state === "to_review");
       const names = Object.values(c.names).filter((n) => n.state === "to_review");
@@ -152,7 +148,7 @@ const MockApi = (() => {
           id: random() + random(), reference: "FS-" + random(), parent_ref: state.parent, commune: body.commune_id,
           tracking_numbers: body.tracking_numbers, status: "received", released: false, missing_items: [], pickup_code: null,
           created_at: now(), events: [{ code: "received", at: now() }], registry_check: null, data: null, gaps: [],
-          uploads: [], names: {}, certificates: [], replay: null, order: state.cases.length,
+          uploads: [], names: {}, certificates: [], order: state.cases.length,
         };
         state.cases.push(c);
         log(state, "firststeps", "commune:" + c.commune, "New case", "/commune/cases", 202);

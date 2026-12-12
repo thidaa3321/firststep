@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://firststeps.example/schemas/status-update.json",
+  "additionalProperties": false,
+  "description": "The commune office reports progress on a request.",
+  "properties": {
+    "status": {
+      "enum": [
+        "checked",
+        "duplicate",
+        "conflict",
+        "rejected",
+        "review",
+        "missing",
+        "accepted",
+        "ready",
+        "collected"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "missing_items": {
+      "default": [],
+      "items": {
+        "description": "Something MOI could not supply: a marriage certificate, or a name for the baby on the given birth notice.",
+        "pattern": "^(marriage_certificate|child_name:BIRTH-NOTICE-\\d{4})$",
+        "type": "string"
+      },
+      "title": "Missing Items",
+      "type": "array"
+    },
+    "pickup_code": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9A-F]{6}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pickup Code"
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "title": "status-update",
+  "type": "object"
+}

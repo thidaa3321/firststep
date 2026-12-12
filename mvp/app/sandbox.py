@@ -1,13 +1,12 @@
 """Client for the organisers' CamDX hackathon sandbox (https://sbh-api.tsc.gov.kh).
 
-Read-only MoI data, synthetic, behind `Authorization: Bearer <team token>`. The token
+Read-only MoI data (and MoP's area code list), synthetic, behind `Authorization: Bearer <team token>`. The token
 comes from mvp/.env or the CAMDX_TOKEN variable and is never logged or sent to a browser.
 
 Fails closed: if the sandbox cannot be reached or refuses us, the caller gets an error
 and nothing is released. There are no saved or invented replies to fall back on.
 """
 import re
-import time
 
 import httpx
 
@@ -37,7 +36,12 @@ def get(path: str, *, caller: str, label: str, params: dict | None = None):
     """GET one sandbox route. Returns the JSON body, or None for 404 (no such record)."""
     if not config.SANDBOX_TOKEN:
         raise ApiError(503, "moi_not_configured")
-    started = time.perf_counter()
+    shown_path = _mask_ids(path)
+    if params:
+        shown_path += "?" + "&".join(f"{k}={_mask_ids(str(v))}" for k, v in params.items())
+    registry = "mop-registry" if path.startswith("/mop/") else "moi-registry"
+    entry = camdx.start(caller, registry, label, "GET", shown_path, {"auth": "Bearer •••"},
+                        via="sandbox")
     response = None
     try:
         response = httpx.get(
@@ -55,14 +59,10 @@ def get(path: str, *, caller: str, label: str, params: dict | None = None):
             body = response.json()
         except ValueError:
             body = None
-    shown_path = _mask_ids(path)
-    if params:
-        shown_path += "?" + "&".join(f"{k}={_mask_ids(str(v))}" for k, v in params.items())
     received = _summary(body)
     if response is not None and response.headers.get("x-correlation-id"):
         received = {**(received or {}), "correlation_id": response.headers["x-correlation-id"]}
-    camdx.record(caller, "moi-registry", label, "GET", shown_path, status, started,
-                 {"auth": "Bearer •••"}, received, via="sandbox")
+    camdx.finish(entry, status, received)
 
     if response is None or status >= 500:
         raise ApiError(502, "moi_unavailable")

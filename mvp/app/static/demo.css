@@ -36,3 +36,9 @@ main { display: grid; grid-template-columns: 400px minmax(0, 1fr); grid-template
 #lines button .camdx { color: #ffd166; font-weight: 700; }
 .officer-status { float: right; font-weight: 700 !important; color: #6b5310 !important; }
 .officer-status.error { color: #b42318 !important; }
+#lines li.step button { padding-left: 26px; border-left-color: #2f8a5f; background: rgba(255, 255, 255, .03); }
+#lines li.step button.refused { border-left-color: #ff6b5e; }
+#lines button.waiting { border-left-color: #ffd166; }
+#lines button.waiting .code { color: #ffd166; }
+#lines li.step button.local { border-left-color: #c79bff; }
+#lines button.local .route { color: #d9c2ff; }

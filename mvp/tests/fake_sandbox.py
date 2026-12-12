@@ -1,7 +1,7 @@
 """Stands in for the organisers' CamDX sandbox during tests, so they run without the
 team token or the network. Serves data/sandbox_copy.json in the shape of openapi.json 0.4.0:
 bearer token required, lists as {items, total, limit, offset}, 404 for unknown ids.
-Only the MoI routes FirstSteps uses are here.
+Only the routes FirstSteps uses are here (MoI, and MoP's area code list).
 """
 import json
 from pathlib import Path
@@ -77,3 +77,13 @@ def person_civil_records(person_id: str, request: Request):
 def civil_records(request: Request):
     items = _filtered(COPY["civil_records"], request, ("record_type", "birth_notice_id"))
     return _page(items, request)
+
+
+@app.get("/moi/open-api/v1/people/{person_id}/residences")
+def residences(person_id: str, request: Request):
+    return _page([r for r in COPY["residences"] if r["person_id"] == person_id], request)
+
+
+@app.get("/mop/open-api/v1/geo-areas")
+def geo_areas(request: Request):
+    return _page(_filtered(COPY["geo_areas"], request, ("code", "level")), request)

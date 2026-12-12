@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://firststeps.example/schemas/new-case.json",
+  "additionalProperties": false,
+  "description": "FirstSteps tells the commune office a parent approved a birth registration request.",
+  "properties": {
+    "request_id": {
+      "description": "FirstSteps request id: 32 lowercase hex characters (a UUID without dashes).",
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "reference": {
+      "description": "Short reference the parent and officer can read out.",
+      "pattern": "^FS-[0-9A-F]{6}$",
+      "title": "Reference",
+      "type": "string"
+    },
+    "tracking_numbers": {
+      "items": {
+        "description": "MOI BirthNotice.id from the hospital birth notice (CamDX sandbox format).",
+        "examples": [
+          "BIRTH-NOTICE-9003"
+        ],
+        "pattern": "^BIRTH-NOTICE-\\d{4}$",
+        "type": "string"
+      },
+      "maxItems": 4,
+      "minItems": 1,
+      "title": "Tracking Numbers",
+      "type": "array"
+    },
+    "commune": {
+      "enum": [
+        "bkk1",
+        "bkk2",
+        "bkk3",
+        "tonle-bassac"
+      ],
+      "title": "Commune",
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "reference",
+    "tracking_numbers",
+    "commune"
+  ],
+  "title": "new-case",
+  "type": "object"
+}

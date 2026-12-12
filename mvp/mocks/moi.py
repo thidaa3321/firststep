@@ -45,7 +45,7 @@ def _person(person_id: str) -> dict | None:
     """A person from the sandbox, or one the team added. None if neither has them."""
     if person_id in SUPPLEMENT_PEOPLE and person_id.startswith("TEAM-"):
         return {"id": person_id, **SUPPLEMENT_PEOPLE[person_id], "team_record": True}
-    return sandbox.get(f"{MOI}/people/{person_id}", caller=ME, label="MOI: read person")
+    return sandbox.get(f"{MOI}/people/{person_id}", caller=ME, label="MOI: person record")
 
 
 def _with_supplement(value, key: str, extra: dict, added: list):
@@ -86,9 +86,43 @@ def _national_id(person_id: str) -> str | None:
 
 
 PARENT_FIELDS = ["name", "date_of_birth", "nationality", "id_number", "address"]
+MOP = "/mop/open-api/v1"
 
 
-def _parent(person_id: str) -> dict | None:
+class Places:
+    """The Ministry of Planning's area code list, read once per release and only if needed."""
+
+    def __init__(self):
+        self._by_id = None
+
+    def address(self, area_id: str) -> dict | None:
+        if self._by_id is None:
+            areas = sandbox.get_list(f"{MOP}/geo-areas", caller=ME,
+                                     label="MOP: area code list (names for area codes)")
+            self._by_id = {a["id"]: a for a in areas}
+            self._by_code = {a["code"]: a for a in areas}
+        area = self._by_id.get(area_id)
+        if area is None:
+            return None
+        chain = []
+        while area is not None and len(chain) < 5:
+            chain.append(area)
+            area = self._by_code.get(area.get("parent_code"))
+        return {"address": ", ".join(a["name_en"] for a in chain),
+                "address_kh": " ".join(a["name_kh"] for a in chain),
+                "address_area": f"{chain[0]['code']} ({chain[0].get('code_list_version')})"}
+
+
+def _residence(person_id: str, places: Places) -> dict | None:
+    """Where MOI says the person lives now: their active residence's area, named by MOP."""
+    records = sandbox.get_list(f"{MOI}/people/{person_id}/residences",
+                               caller=ME, label="MOI: parent's residence")
+    active = sorted((r for r in records if r.get("status") == "ACTIVE" and r.get("area_id")),
+                    key=lambda r: r.get("valid_from") or "", reverse=True)
+    return places.address(active[0]["area_id"]) if active else None
+
+
+def _parent(person_id: str, places: "Places | None") -> dict | None:
     person = _person(person_id)
     if person is None:
         return None
@@ -99,15 +133,18 @@ def _parent(person_id: str) -> dict | None:
                 "date_of_birth": person.get("dob"), "nationality": person.get("nationality"),
                 "id_number": person.get("id_number"), "address": person.get("address"),
                 "source": "team", "added_by_team": PARENT_FIELDS}
-    # The MoI Person record has no nationality or address, so those come from the team.
+    # The MoI Person record has no nationality, so that comes from the team. The address comes
+    # from the person's MoI residence, named with MoP's area code list; the team's only if none.
     extra = SUPPLEMENT_PEOPLE.get(person_id, {})
     added: list = []
+    home = (_residence(person_id, places) if places else None) or {}  # only if the address is approved
     return {
         "role": role, "name": person.get("full_name"), "name_kh": person.get("full_name_kh"),
         "date_of_birth": person.get("dob"),
         "nationality": _with_supplement(None, "nationality", extra, added),
         "id_number": _with_supplement(_national_id(person_id), "id_number", extra, added),
-        "address": _with_supplement(None, "address", extra, added),
+        "address": _with_supplement(home.get("address"), "address", extra, added),
+        "address_kh": home.get("address_kh"), "address_area": home.get("address_area"),
         "source": "moi", "added_by_team": added,
     }
 
@@ -130,7 +167,49 @@ def _marriage(parent_ids: set) -> dict | None:
     return None
 
 
+# What a consent token may ask for, in MOI's own names ("subject:Entity.field"; ext_ = not in
+# the sandbox, team mock). Each maps to the key it fills in MOI's reply. MOI releases only the
+# fields a token lists, and refuses a token that lists anything else.
+CHILD_FIELDS = {
+    "child:BirthNotice.birth_date": "date_of_birth",
+    "child:BirthNotice.ext_time_of_birth": "time_of_birth",
+    "child:BirthNotice.ext_place_of_birth": "place_of_birth",
+    "child:BirthNotice.ext_birth_weight_g": "birth_weight_g",
+    "child:Person.full_name": "child_name",
+    "child:Person.full_name_kh": "child_name_kh",
+    "child:Person.gender": "sex",
+}
+PARENT_FIELDS_BY_CODE = {
+    "parent:Person.full_name": "name",
+    "parent:Person.full_name_kh": "name_kh",
+    "parent:Person.dob": "date_of_birth",
+    "parent:Person.gender": "role",
+    "parent:Person.ext_nationality": "nationality",
+    "parent:Residence.area_id": ("address", "address_kh", "address_area"),
+    "parent:IdentityDocument[NATIONAL_ID].document_ref": "id_number",
+}
+MARRIAGE_FIELDS = {
+    "parent:CivilRecord[MARRIAGE].certificate_ref": "certificate_no",
+    "parent:CivilRecord[MARRIAGE].registered_on": "date",
+}
+KNOWN_FIELDS = {"child:BirthNotice.id", *CHILD_FIELDS, *PARENT_FIELDS_BY_CODE, *MARRIAGE_FIELDS}
+ALWAYS = {"tracking", "source", "added_by_team"}  # which record it is, and where it came from
+
+
+def _keys(value) -> tuple:
+    return value if isinstance(value, tuple) else (value,)
+
+
+def _only(record: dict, allowed: dict, fields: set) -> dict:
+    keep = ALWAYS | {key for code, keys in allowed.items() if code in fields for key in _keys(keys)}
+    record = {k: v for k, v in record.items() if k in keep}
+    if "added_by_team" in record:
+        record["added_by_team"] = [k for k in record["added_by_team"] if k in keep]
+    return record
+
+
 def _release(notices: list, fields: list) -> tuple[dict, list]:
+    fields = set(fields)
     data, gaps = {}, []
     parent_ids: list = []
     for notice in notices:
@@ -138,23 +217,60 @@ def _release(notices: list, fields: list) -> tuple[dict, list]:
                           SUPPLEMENT_NOTICES.get(notice["id"], {}).get("other_parent_id")):
             if person_id and person_id not in parent_ids:
                 parent_ids.append(person_id)
-    if "birth_notice" in fields:
-        data["children"] = [_child(n) for n in notices]
-        for child in data["children"]:
-            if not (child["child_name"] or "").strip():
-                gaps.append({"code": f"child_name:{child['tracking']}", "tracking": child["tracking"],
-                             "label": "Baby's name", "kh": "ឈ្មោះទារក"})
-    if "parent_identity" in fields:
-        parents = [p for p in (_parent(i) for i in parent_ids) if p]
-        data["parents"] = sorted(parents, key=lambda p: p["role"], reverse=True)
-    if "parent_civil_status" in fields:
+    if "child:BirthNotice.id" in fields:
+        children = [_child(n) for n in notices]
+        if "child:Person.full_name" in fields:
+            for child in children:
+                if not (child["child_name"] or "").strip():
+                    gaps.append({"code": f"child_name:{child['tracking']}", "tracking": child["tracking"],
+                                 "label": "Baby's name", "kh": "ឈ្មោះទារក"})
+        data["children"] = [_only(c, CHILD_FIELDS, fields) for c in children]
+    if fields & set(PARENT_FIELDS_BY_CODE):
+        places = Places() if "parent:Residence.area_id" in fields else None
+        parents = [p for p in (_parent(i, places) for i in parent_ids) if p]
+        parents = sorted(parents, key=lambda p: p["role"], reverse=True)
+        data["parents"] = [_only(p, PARENT_FIELDS_BY_CODE, fields) for p in parents]
+    if fields & set(MARRIAGE_FIELDS):
         marriage = _marriage(set(parent_ids))
         if marriage:
-            data["marriage"] = marriage
+            data["marriage"] = {key: marriage[key] for code, key in MARRIAGE_FIELDS.items()
+                                if code in fields}
         else:
             gaps.append({"code": "marriage_certificate", "label": "Marriage certificate",
                          "kh": "សំបុត្រអាពាហ៍ពិពាហ៍"})
     return data, gaps
+
+
+def _log_team_data(team_notices: int, data: dict) -> None:
+    """Our mock file is read locally, so no call shows it. Log one line saying what came from it:
+    field names and counts only, never values."""
+    children = data.get("children") or []
+    parents = data.get("parents") or []
+    used = {
+        "birth_notices": team_notices,
+        "child_fields": sorted({k for c in children for k in c.get("added_by_team", [])}),
+        "parents_not_in_sandbox": sum(1 for p in parents if p.get("source") == "team"),
+        "parent_fields": sorted({k for p in parents if p.get("source") != "team"
+                                 for k in p.get("added_by_team", [])}),
+    }
+    used = {k: v for k, v in used.items() if v}
+    if not used:
+        return
+    # The log line names the kinds of data, e.g. "Birth notices, mother's record, nationality".
+    kinds = []
+    if team_notices:
+        kinds.append("birth notices")
+    if set(used.get("child_fields", [])) & {"child_name", "sex", "date_of_birth"}:
+        kinds.append("babies' records")
+    if set(used.get("child_fields", [])) & {"time_of_birth", "place_of_birth", "birth_weight_g"}:
+        kinds.append("birth time, place, weight")
+    kinds += sorted({f"{p['role']}'s record" for p in parents if p.get("source") == "team"})
+    names = {"nationality": "nationality", "id_number": "ID number", "address": "address"}
+    kinds += [names.get(f, f) for f in used.get("parent_fields", [])]
+    label = ", ".join(kinds).capitalize() + " (mock data)"
+    entry = camdx.start(ME, "team-mock", label, "READ",
+                        "data/moi_supplement.json", None, via="local")
+    camdx.finish(entry, 200, used)
 
 
 class Release(Strict):
@@ -182,6 +298,10 @@ def release(body: Release, request: Request):
         raise ApiError(403, "wrong_caller")
     if claims["sub"] != body.request_id:
         raise ApiError(403, "request_mismatch")
+    # Only fields MOI knows, named the way MOI names them. Anything else: refuse.
+    fields = claims.get("fields")
+    if not isinstance(fields, list) or not fields or not set(fields) <= KNOWN_FIELDS:
+        raise ApiError(401, "token_invalid")
 
     # 3. Mark used before releasing, so two calls can never both get data.
     with _lock:
@@ -194,14 +314,17 @@ def release(body: Release, request: Request):
     parent_id = claims.get("prt") or ""
     tracking = claims.get("trk") or []
     listed = sandbox.get_list(f"{MOI}/people/{parent_id}/birth-notices",
-                              caller=ME, label="MOI: parent's birth notices") if parent_id else []
+                              caller=ME, label="MOI: child's birth notice (check parent)") if parent_id else []
     listed += [{**n, "team_record": True} for n in NEW_NOTICES]
     mine = {n["id"]: n for n in listed
             if parent_id and parent_id in (n.get("parent_id"), n.get("guardian_id"))}
+    team_notices = sum(1 for number in tracking if mine.get(number, {}).get("team_record"))
     if not tracking or any(number not in mine for number in tracking):
+        _log_team_data(team_notices, {})
         raise ApiError(404, "notice_not_verified")
 
-    data, gaps = _release([mine[number] for number in tracking], claims.get("fields") or [])
+    data, gaps = _release([mine[number] for number in tracking], fields)
+    _log_team_data(team_notices, data)
     reply = signing.sign({
         "typ": "moi-reply", "iss": "moi", "aud": caller, "sub": body.request_id,
         "data": data, "gaps": gaps, "jti": uuid.uuid4().hex,

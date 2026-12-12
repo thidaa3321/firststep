@@ -25,8 +25,9 @@ const MockApi = (() => {
   const person = (ref) => D.personas.find((p) => p.ref === ref);
 
   function log(state, from, to, label, path, status = 200, reply = null) {
+    const seq = ++state.seq;
     state.log.push({
-      seq: ++state.seq, at: now(), from, to, via: "simulated", label, method: "POST", path, status,
+      seq, end_seq: ++state.seq, sent_at: now(), at: now(), from, to, via: "simulated", label, method: "POST", path, status,
       ok: status < 300, sent: { note: "offline backup: no real call was made" }, received: reply,
     });
   }

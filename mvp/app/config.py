@@ -21,7 +21,6 @@ TOKEN_SECONDS = 5 * 60
 QR_SECONDS = 30  # sign-in QR code lifetime (simulated CamDigiKey)
 MAX_CHILDREN = 4
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
-FIELDS = ["birth_notice", "parent_identity", "parent_civil_status"]
 
 
 def load_json(name: str):

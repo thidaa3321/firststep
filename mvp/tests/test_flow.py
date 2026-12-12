@@ -276,7 +276,10 @@ def test_kosal_gets_certificate_after_sending_marriage_certificate():
     mother, father = case["data"]["parents"]
     assert (father["role"], father["name"], father["id_number"], father["source"]) == (
         "father", "OUK Kosal", "DOC-0007", "moi")
-    assert set(father["added_by_team"]) == {"nationality", "address"}
+    assert set(father["added_by_team"]) == {"nationality"}
+    # Address: his MOI residence, named with the Ministry of Planning's area code list.
+    assert father["address"] == "Tonle Basak, Chamkar Mon, Phnom Penh"
+    assert father["address_area"] == "AREA-0003 (GEO-0.2)" and father["address_kh"]
     assert (mother["role"], mother["name"], mother["source"]) == ("mother", "CHEA Sophary", "team")
     assert "marriage" not in case["data"]
     assert status_of(dad, rid)["missing_items"] == ["marriage_certificate"]
@@ -308,6 +311,8 @@ def test_moi_data_really_comes_through_the_sandbox():
         "/moi/open-api/v1/people/PERSON-••••/birth-notices?limit=100",
         "/moi/open-api/v1/people/PERSON-••••",
         "/moi/open-api/v1/people/PERSON-••••",
+        "/moi/open-api/v1/people/PERSON-••••/residences?limit=100",
+        "/mop/open-api/v1/geo-areas?limit=100",
         "/moi/open-api/v1/people/PERSON-••••/identity-documents?limit=100",
         "/moi/open-api/v1/people/PERSON-••••/civil-records?limit=100",
     ]
@@ -619,3 +624,96 @@ def test_demo_runs_three_times_in_a_row():
     for _ in range(3):
         assert httpx.post(f"{BASE}/api/demo/reset", headers=APP).status_code == 204
         test_kosal_gets_certificate_after_sending_marriage_certificate()
+
+
+# ------------------------------------------------------------- interoperability: schemas and MOI names
+
+def test_published_schemas_match_the_code():
+    import make_schemas
+    for name, text in make_schemas.rendered().items():
+        published = (config.ROOT / "docs" / "schemas" / name).read_text(encoding="utf-8")
+        assert published == text, f"{name} is out of date: run python make_schemas.py"
+
+
+def test_firststeps_and_moi_use_the_same_field_names():
+    from app import messages
+    from mocks import moi
+    assert set(messages.CONSENT_FIELDS) == moi.KNOWN_FIELDS
+
+
+def test_consent_token_follows_its_schema_and_names_moi_fields():
+    import jwt
+    from app import messages
+    rid = checked(parent(KOSAL), officer(), [BOPHA])
+    claims = jwt.decode(get_token(rid), options={"verify_signature": False})
+    messages.ConsentToken.model_validate(claims)  # raises if it does not match
+    assert "parent:CivilRecord[MARRIAGE].certificate_ref" in claims["fields"]
+    assert "parent_identity" not in claims["fields"]
+
+
+def test_moi_releases_only_the_approved_fields():
+    from mocks import moi
+    notice = {**moi.NEW_NOTICES[0], "team_record": True}  # Vichet's baby, 9001
+    data, gaps = moi._release([notice], ["child:BirthNotice.id", "child:BirthNotice.birth_date",
+                                         "parent:Person.dob"])
+    assert data["children"] == [{"tracking": "BIRTH-NOTICE-9001", "date_of_birth": "2026-12-05",
+                                 "source": "team", "added_by_team": ["date_of_birth"]}]
+    assert all(set(p) == {"date_of_birth", "source", "added_by_team"} for p in data["parents"])
+    assert "marriage" not in data and gaps == []  # marriage not asked for, so not a gap either
+
+
+def test_moi_refuses_a_field_it_does_not_know():
+    import jwt
+    rid = checked(parent(KOSAL), officer(), [BOPHA])
+    claims = jwt.decode(get_token(rid), options={"verify_signature": False})
+    claims["fields"] = claims["fields"] + ["parent:Person.blood_type"]
+    signed = signing.sign(claims, signing.load_key("firststeps_private.pem"))
+    assert release(rid, signed).json() == {"code": "token_invalid"}
+    claims["fields"] = ["parent_identity"]  # the old in-house labels are not MOI names
+    signed = signing.sign(claims, signing.load_key("firststeps_private.pem"))
+    assert release(rid, signed).json() == {"code": "token_invalid"}
+
+
+@pytest.mark.parametrize("body", [
+    {"status": "teleported"},
+    {"status": "missing", "missing_items": ["passport"]},
+    {"status": "ready", "pickup_code": "<script>"},
+    {"status": "checked", "extra": 1},
+])
+def test_status_update_must_match_its_schema(body):
+    rid = new_request(parent(KOSAL), [BOPHA])
+    sent = camdx.call("commune:tonle-bassac", "firststeps", "POST", f"/api/requests/{rid}/status",
+                      label="test", json=body)
+    assert sent.status_code == 422
+
+
+def test_log_shows_moi_registry_reads_inside_the_release():
+    """Each call has a sent line (seq) and a reply line (end_seq). MOI reads its registry while
+    the commune's release request waits, so those reads sit between its two lines."""
+    rid = checked(parent(KOSAL), officer(), [BOPHA])
+    officer().post(f"/commune/cases/{rid}/fetch")
+    log = httpx.get(f"{BASE}/api/camdx-log").json()
+    release_call = next(e for e in log if e["label"] == "Request data from MOI")
+    inside = [e for e in log if e["via"] == "sandbox" and e["from"] == "moi"]
+    assert inside and all(release_call["seq"] < e["seq"] < e["end_seq"] < release_call["end_seq"]
+                          for e in inside)
+    assert all(e["end_seq"] and e["sent_at"] and e["status"] for e in log)  # all finished
+    assert not any(k.startswith("_") for e in log for k in e)  # timing internals stay inside
+
+
+def test_team_mock_data_use_is_logged_without_values():
+    """Our mock file is read locally; one log line under the release says what came from it."""
+    dad, clerk = parent(VISAL), officer()
+    rid = checked(dad, clerk, TWINS)
+    clerk.post(f"/commune/cases/{rid}/fetch")
+    log = httpx.get(f"{BASE}/api/camdx-log").json()
+    release_call = next(e for e in log if e["label"] == "Request data from MOI")
+    team = next(e for e in log if e["via"] == "local")
+    assert (team["from"], team["to"]) == ("moi", "team-mock")
+    assert release_call["seq"] < team["seq"] < team["end_seq"] < release_call["end_seq"]
+    assert team["received"]["birth_notices"] == 2 and team["received"]["parents_not_in_sandbox"] == 1
+    assert "nationality" in team["received"]["parent_fields"]
+    assert team["label"] == ("Birth notices, babies' records, birth time, place, weight, "
+                             "mother's record, nationality (mock data)")
+    text = json.dumps(team, ensure_ascii=False)
+    assert "KEO" not in text and "Cambodian" not in text and "08:10" not in text

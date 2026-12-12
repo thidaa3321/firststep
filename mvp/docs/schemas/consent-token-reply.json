@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://firststeps.example/schemas/consent-token-reply.json",
+  "additionalProperties": false,
+  "description": "FirstSteps' answer when a commune asks for a consent token.",
+  "properties": {
+    "consent_token": {
+      "description": "Compact JWS (RFC 7515), EdDSA, claims as in consent-token.",
+      "title": "Consent Token",
+      "type": "string"
+    },
+    "expires_in": {
+      "description": "Seconds until the token expires.",
+      "exclusiveMinimum": 0,
+      "maximum": 300,
+      "title": "Expires In",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "consent_token",
+    "expires_in"
+  ],
+  "title": "consent-token-reply",
+  "type": "object"
+}

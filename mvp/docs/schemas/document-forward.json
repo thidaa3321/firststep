@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://firststeps.example/schemas/document-forward.json",
+  "additionalProperties": false,
+  "description": "Multipart form: a document MOI could not supply, passed on unchanged. FirstSteps keeps no copy.",
+  "properties": {
+    "item": {
+      "const": "marriage_certificate",
+      "title": "Item",
+      "type": "string"
+    },
+    "file": {
+      "description": "PDF, JPEG or PNG, at most 5 MB, type checked from the first bytes.",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+    }
+  },
+  "required": [
+    "item",
+    "file"
+  ],
+  "title": "document-forward",
+  "type": "object"
+}

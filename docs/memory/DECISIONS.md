@@ -197,3 +197,16 @@
 - **Rejected:** a server-side "load sample requests" endpoint; real web push (needs HTTPS).
 - **Why:** 3-minute slot. Mentor: change only our own system, not the commune's.
 - **Would change if:** judges want to see the officer's side (portal.html?view=officer still works).
+
+## D29. Consent fields in MOI's names; published message schemas (12 Dec)
+- **Picked:** consent token `fields` lists MOI sandbox fields (`subject:Entity.field`, `ext_` =
+  team mock), not our labels (`parent_identity`…). MOI release reads them, releases only listed
+  fields, refuses unknown ones (401 token_invalid). Reply format unchanged, so the commune is untouched.
+- **Picked:** `app/messages.py` (Pydantic) defines every FirstSteps message; `make_schemas.py`
+  publishes JSON Schema 2020-12 to `mvp/docs/schemas/`; test fails on drift. No new library.
+- **Rejected:** keeping labels and publishing a legend only (option A).
+- **Why:** criterion C1.4 (10%). Team lead: organisers said MOI-side mocks may be adjusted; MOI
+  must build a consent-checked release anyway, so it should speak MOI's own vocabulary.
+- **Would change if:** MOI publishes its own field codes or a release API.
+- **Update 13 Dec:** address is organiser data now (MOI residence + MOP area code list), field
+  `parent:Residence.area_id`. MOI reads MOP through the CamDX sandbox: a cross-ministry exchange.

@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://firststeps.example/schemas/consent-token.json",
+  "additionalProperties": false,
+  "description": "Claims of the signed consent token (JWT, RFC 7519) a commune shows MOI. One use, 5 minutes.",
+  "properties": {
+    "typ": {
+      "const": "consent-token",
+      "description": "Kind of signed object.",
+      "title": "Typ",
+      "type": "string"
+    },
+    "iss": {
+      "const": "firststeps",
+      "description": "Issuer: FirstSteps signs it.",
+      "title": "Iss",
+      "type": "string"
+    },
+    "aud": {
+      "const": "moi",
+      "description": "Audience: only MOI may accept it.",
+      "title": "Aud",
+      "type": "string"
+    },
+    "sub": {
+      "description": "The request this approval belongs to.",
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Sub",
+      "type": "string"
+    },
+    "commune": {
+      "description": "The only commune that may use it.",
+      "examples": [
+        "commune:tonle-bassac"
+      ],
+      "pattern": "^commune:[a-z0-9-]+$",
+      "title": "Commune",
+      "type": "string"
+    },
+    "prt": {
+      "description": "The approving parent (MOI Person.id). MOI checks every birth notice names this person.",
+      "pattern": "^(PERSON|TEAM-PERSON)-\\d{4}$",
+      "title": "Prt",
+      "type": "string"
+    },
+    "trk": {
+      "description": "Birth notices the parent approved (MOI BirthNotice.id).",
+      "items": {
+        "description": "MOI BirthNotice.id from the hospital birth notice (CamDX sandbox format).",
+        "examples": [
+          "BIRTH-NOTICE-9003"
+        ],
+        "pattern": "^BIRTH-NOTICE-\\d{4}$",
+        "type": "string"
+      },
+      "maxItems": 4,
+      "minItems": 1,
+      "title": "Trk",
+      "type": "array"
+    },
+    "fields": {
+      "description": "MOI fields the parent approved, as subject:Entity.field in MOI's own names. ext_ = not held by the CamDX sandbox (team mock data).",
+      "items": {
+        "enum": [
+          "child:BirthNotice.id",
+          "child:BirthNotice.birth_date",
+          "child:BirthNotice.ext_time_of_birth",
+          "child:BirthNotice.ext_place_of_birth",
+          "child:BirthNotice.ext_birth_weight_g",
+          "child:Person.full_name",
+          "child:Person.full_name_kh",
+          "child:Person.gender",
+          "parent:Person.full_name",
+          "parent:Person.full_name_kh",
+          "parent:Person.dob",
+          "parent:Person.gender",
+          "parent:Person.ext_nationality",
+          "parent:Residence.area_id",
+          "parent:IdentityDocument[NATIONAL_ID].document_ref",
+          "parent:CivilRecord[MARRIAGE].certificate_ref",
+          "parent:CivilRecord[MARRIAGE].registered_on"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Fields",
+      "type": "array",
+      "x-field-meanings": {
+        "child:BirthNotice.birth_date": "Date of birth",
+        "child:BirthNotice.ext_birth_weight_g": "Birth weight in grams (team mock)",
+        "child:BirthNotice.ext_place_of_birth": "Place of birth (team mock)",
+        "child:BirthNotice.ext_time_of_birth": "Time of birth (team mock)",
+        "child:BirthNotice.id": "Birth notice number (tracking number)",
+        "child:Person.full_name": "Child's name in Latin script",
+        "child:Person.full_name_kh": "Child's name in Khmer",
+        "child:Person.gender": "Child's sex",
+        "parent:CivilRecord[MARRIAGE].certificate_ref": "Parents' marriage certificate number",
+        "parent:CivilRecord[MARRIAGE].registered_on": "Date the marriage was registered",
+        "parent:IdentityDocument[NATIONAL_ID].document_ref": "Parent's valid national ID number",
+        "parent:Person.dob": "Parent's date of birth",
+        "parent:Person.ext_nationality": "Parent's nationality (team mock)",
+        "parent:Person.full_name": "Parent's name in Latin script",
+        "parent:Person.full_name_kh": "Parent's name in Khmer",
+        "parent:Person.gender": "Parent's sex (tells mother from father)",
+        "parent:Residence.area_id": "Parent's address: active MOI residence, area named by MOP's code list"
+      }
+    },
+    "jti": {
+      "description": "Token id; MOI refuses one it has seen before.",
+      "pattern": "^[0-9a-f]{32}$",
+      "title": "Jti",
+      "type": "string"
+    },
+    "iat": {
+      "description": "Issued at, seconds since 1970 (RFC 7519 NumericDate).",
+      "title": "Iat",
+      "type": "integer"
+    },
+    "exp": {
+      "description": "Expires at, seconds since 1970 (RFC 7519 NumericDate).",
+      "title": "Exp",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "typ",
+    "iss",
+    "aud",
+    "sub",
+    "commune",
+    "prt",
+    "trk",
+    "fields",
+    "jti",
+    "iat",
+    "exp"
+  ],
+  "title": "consent-token",
+  "type": "object"
+}

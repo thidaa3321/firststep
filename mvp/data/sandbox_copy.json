@@ -1,5 +1,5 @@
 {
- "_notice": "COPY of live replies from the organisers' CamDX sandbox (MOI routes), saved 12 Dec 2026 with the team token. Used ONLY by the tests and the offline backup page. The server always reads the live sandbox.",
+ "_notice": "COPY of live replies from the organisers' CamDX sandbox (MOI routes, plus the MOP geo-areas code list), saved 12 Dec 2026 (residences and geo-areas 13 Dec) with the team token. Used ONLY by the tests and the offline backup page. The server always reads the live sandbox.",
  "people": [
   {
    "id": "PERSON-0001",
@@ -530,6 +530,390 @@
    "issued_date": "2025-09-01",
    "expired_date": "2035-09-01",
    "status": "LOST",
+   "source_owner_id": "ORGANIZATION-0001"
+  }
+ ],
+ "residences": [
+  {
+   "id": "RESIDENCE-0001",
+   "person_id": "PERSON-0001",
+   "household_id": "HOUSEHOLD-0001",
+   "area_id": "GEO-AREA-0003",
+   "valid_from": "2025-01-01",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "RESIDENCE-0018",
+   "person_id": "PERSON-0001",
+   "area_id": "GEO-AREA-0005",
+   "valid_from": "2024-01-01",
+   "valid_to": "2024-12-31",
+   "status": "CLOSED",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "RESIDENCE-0007",
+   "person_id": "PERSON-0007",
+   "household_id": "HOUSEHOLD-0007",
+   "area_id": "GEO-AREA-0003",
+   "valid_from": "2025-01-01",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "RESIDENCE-0019",
+   "person_id": "PERSON-0061",
+   "household_id": "HOUSEHOLD-0025",
+   "area_id": "GEO-AREA-0008",
+   "valid_from": "2019-06-18",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "RESIDENCE-0020",
+   "person_id": "PERSON-0062",
+   "household_id": "HOUSEHOLD-0025",
+   "area_id": "GEO-AREA-0008",
+   "valid_from": "2016-05-29",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "RESIDENCE-0021",
+   "person_id": "PERSON-0064",
+   "household_id": "HOUSEHOLD-0026",
+   "area_id": "GEO-AREA-0010",
+   "valid_from": "2025-01-24",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "RESIDENCE-0022",
+   "person_id": "PERSON-0065",
+   "household_id": "HOUSEHOLD-0026",
+   "area_id": "GEO-AREA-0010",
+   "valid_from": "2017-06-16",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "RESIDENCE-0023",
+   "person_id": "PERSON-0067",
+   "household_id": "HOUSEHOLD-0027",
+   "area_id": "GEO-AREA-0012",
+   "valid_from": "2025-02-24",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "RESIDENCE-0024",
+   "person_id": "PERSON-0068",
+   "household_id": "HOUSEHOLD-0027",
+   "area_id": "GEO-AREA-0012",
+   "valid_from": "2015-02-07",
+   "status": "ACTIVE",
+   "source_owner_id": "ORGANIZATION-0001"
+  }
+ ],
+ "geo_areas": [
+  {
+   "id": "GEO-AREA-0001",
+   "code": "AREA-0001",
+   "level": "PROVINCE",
+   "name_kh": "រាជធានីភ្នំពេញ",
+   "name_en": "Phnom Penh",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0002",
+   "code": "AREA-0002",
+   "level": "DISTRICT",
+   "name_kh": "ខណ្ឌចំការមន",
+   "name_en": "Chamkar Mon",
+   "parent_code": "AREA-0001",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0003",
+   "code": "AREA-0003",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់ទន្លេបាសាក់",
+   "name_en": "Tonle Basak",
+   "parent_code": "AREA-0002",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0004",
+   "code": "AREA-0004",
+   "level": "VILLAGE",
+   "name_kh": "ភូមិ១",
+   "name_en": "Phum 1",
+   "parent_code": "AREA-0003",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0005",
+   "code": "AREA-0005",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់ទួលទំពូងទី១",
+   "name_en": "Tuol Tumpung Ti Muoy",
+   "parent_code": "AREA-0002",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0006",
+   "code": "AREA-0006",
+   "level": "VILLAGE",
+   "name_kh": "ភូមិ៣",
+   "name_en": "Phum 3",
+   "parent_code": "AREA-0005",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0007",
+   "code": "AREA-0007",
+   "level": "DISTRICT",
+   "name_kh": "ខណ្ឌដូនពេញ",
+   "name_en": "Daun Penh",
+   "parent_code": "AREA-0001",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0008",
+   "code": "AREA-0008",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់វត្តភ្នំ",
+   "name_en": "Wat Phnom",
+   "parent_code": "AREA-0007",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0009",
+   "code": "AREA-0009",
+   "level": "VILLAGE",
+   "name_kh": "ភូមិ១",
+   "name_en": "Phum 1",
+   "parent_code": "AREA-0008",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0010",
+   "code": "AREA-0010",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់ជ័យជំនះ",
+   "name_en": "Chey Chumneah",
+   "parent_code": "AREA-0007",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0011",
+   "code": "AREA-0011",
+   "level": "DISTRICT",
+   "name_kh": "ខណ្ឌ៧មករា",
+   "name_en": "7 Makara",
+   "parent_code": "AREA-0001",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0012",
+   "code": "AREA-0012",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់វាលវង់",
+   "name_en": "Veal Vong",
+   "parent_code": "AREA-0011",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0013",
+   "code": "AREA-0013",
+   "level": "VILLAGE",
+   "name_kh": "ភូមិ១",
+   "name_en": "Phum 1",
+   "parent_code": "AREA-0012",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0014",
+   "code": "AREA-0014",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់មិត្តភាព",
+   "name_en": "Mittapheap",
+   "parent_code": "AREA-0011",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0015",
+   "code": "AREA-0015",
+   "level": "DISTRICT",
+   "name_kh": "ខណ្ឌទួលគោក",
+   "name_en": "Tuol Kouk",
+   "parent_code": "AREA-0001",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0016",
+   "code": "AREA-0016",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់បឹងកក់ទី១",
+   "name_en": "Boeng Kak I",
+   "parent_code": "AREA-0015",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0017",
+   "code": "AREA-0017",
+   "level": "VILLAGE",
+   "name_kh": "ភូមិ១",
+   "name_en": "Phum 1",
+   "parent_code": "AREA-0016",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0018",
+   "code": "AREA-0018",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់ទឹកល្អក់ទី១",
+   "name_en": "Tuk Laak I",
+   "parent_code": "AREA-0015",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0019",
+   "code": "AREA-0019",
+   "level": "DISTRICT",
+   "name_kh": "ខណ្ឌបឹងកេងកង",
+   "name_en": "Boeng Keng Kang",
+   "parent_code": "AREA-0001",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0020",
+   "code": "AREA-0020",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់បឹងកេងកងទី១",
+   "name_en": "Boeng Keng Kang I",
+   "parent_code": "AREA-0019",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0021",
+   "code": "AREA-0021",
+   "level": "VILLAGE",
+   "name_kh": "ភូមិ១",
+   "name_en": "Phum 1",
+   "parent_code": "AREA-0020",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0022",
+   "code": "AREA-0022",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់បឹងកេងកងទី២",
+   "name_en": "Boeng Keng Kang II",
+   "parent_code": "AREA-0019",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0023",
+   "code": "AREA-0023",
+   "level": "DISTRICT",
+   "name_kh": "ខណ្ឌមានជ័យ",
+   "name_en": "Mean Chey",
+   "parent_code": "AREA-0001",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0024",
+   "code": "AREA-0024",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់ស្ទឹងមានជ័យ",
+   "name_en": "Stueng Mean Chey",
+   "parent_code": "AREA-0023",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0025",
+   "code": "AREA-0025",
+   "level": "VILLAGE",
+   "name_kh": "ភូមិ១",
+   "name_en": "Phum 1",
+   "parent_code": "AREA-0024",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0026",
+   "code": "AREA-0026",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់បឹងទំពុន",
+   "name_en": "Boeng Tumpun",
+   "parent_code": "AREA-0023",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0027",
+   "code": "AREA-0027",
+   "level": "DISTRICT",
+   "name_kh": "ខណ្ឌសែនសុខ",
+   "name_en": "Sen Sok",
+   "parent_code": "AREA-0001",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0028",
+   "code": "AREA-0028",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់ទឹកថ្លា",
+   "name_en": "Tuk Thla",
+   "parent_code": "AREA-0027",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0029",
+   "code": "AREA-0029",
+   "level": "VILLAGE",
+   "name_kh": "ភូមិ១",
+   "name_en": "Phum 1",
+   "parent_code": "AREA-0028",
+   "code_list_version": "GEO-0.2",
+   "source_owner_id": "ORGANIZATION-0001"
+  },
+  {
+   "id": "GEO-AREA-0030",
+   "code": "AREA-0030",
+   "level": "COMMUNE",
+   "name_kh": "សង្កាត់ភ្នំពេញថ្មី",
+   "name_en": "Phnom Penh Thmei",
+   "parent_code": "AREA-0027",
+   "code_list_version": "GEO-0.2",
    "source_owner_id": "ORGANIZATION-0001"
   }
  ]

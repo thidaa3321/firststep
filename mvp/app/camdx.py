@@ -86,7 +86,10 @@ def _summarise(body):
 def call(sender: str, receiver: str, method: str, path: str, *, label: str,
          json=None, data=None, files=None) -> httpx.Response:
     headers = {"X-Road-Client": sender, "X-CamDX-Proof": _proof(sender, method, path)}
-    started = time.perf_counter()
+    sent = _summarise(json if json is not None else data)
+    if files:
+        sent = {**(sent or {}), "file": "(file content not logged)"}
+    entry = start(sender, receiver, label, method, path, sent)
     response = None
     try:
         response = httpx.request(
@@ -102,30 +105,36 @@ def call(sender: str, receiver: str, method: str, path: str, *, label: str,
             received = response.json()
         except ValueError:
             received = None
-    sent = _summarise(json if json is not None else data)
-    if files:
-        sent = {**(sent or {}), "file": "(file content not logged)"}
-
     status = response.status_code if response is not None else 0
-    record(sender, receiver, label, method, path, status, started, sent, _summarise(received))
+    finish(entry, status, _summarise(received))
     if response is None:
         raise ApiError(502, "exchange_unavailable")
     return response
 
 
-def record(sender: str, receiver: str, label: str, method: str, path: str, status: int,
-           started: float, sent, received, via: str = "simulated") -> None:
-    """One line in the exchange log. Callers pass values that are already masked.
+def start(sender: str, receiver: str, label: str, method: str, path: str, sent,
+          via: str = "simulated") -> dict:
+    """Log a call as it is sent; finish() adds the reply. Callers pass values already masked.
     via: "simulated" (our CamDX between FirstSteps, commune and MOI) or "sandbox"
-    (the organisers' CamDX hackathon sandbox, which holds the MOI registry)."""
+    (the organisers' CamDX hackathon sandbox, which holds the MOI registry).
+    seq orders the sending, end_seq the reply, on one counter: a call made while another is
+    waiting (MOI reading its registry during a release) sits between the two."""
+    entry = {
+        "seq": next(_sequence), "end_seq": None, "sent_at": now_iso(), "at": None,
+        "from": sender, "to": receiver, "via": via, "label": label, "method": method,
+        "path": path, "status": None, "ok": None, "ms": None, "sent": sent, "received": None,
+        "_started": time.perf_counter(),
+    }
     with _lock:
-        _log.append({
-            "seq": next(_sequence), "at": now_iso(), "from": sender, "to": receiver, "via": via,
-            "label": label, "method": method, "path": path, "status": status,
-            "ok": 200 <= status < 300,
-            "ms": round((time.perf_counter() - started) * 1000),
-            "sent": sent, "received": received,
-        })
+        _log.append(entry)
+    return entry
+
+
+def finish(entry: dict, status: int, received) -> None:
+    with _lock:
+        entry.update(end_seq=next(_sequence), at=now_iso(), status=status,
+                     ok=200 <= status < 300, received=received,
+                     ms=round((time.perf_counter() - entry["_started"]) * 1000))
 
 
 def error_code(response: httpx.Response) -> str:
@@ -147,7 +156,7 @@ def require_member(request: Request) -> str:
 
 def log_entries() -> list:
     with _lock:
-        return list(_log)
+        return [{k: v for k, v in e.items() if not k.startswith("_")} for e in _log]
 
 
 def clear_log() -> None:

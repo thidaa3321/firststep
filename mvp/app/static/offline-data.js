@@ -118,7 +118,9 @@ const OFFLINE_DATA = {
       "date_of_birth": "1980-01-01",
       "nationality": null,
       "id_number": null,
-      "address": null,
+      "address": "Tonle Basak, Chamkar Mon, Phnom Penh",
+      "address_kh": "សង្កាត់ទន្លេបាសាក់ ខណ្ឌចំការមន រាជធានីភ្នំពេញ",
+      "address_area": "AREA-0003 (GEO-0.2)",
       "source": "moi",
       "added_by_team": []
      }
@@ -180,11 +182,12 @@ const OFFLINE_DATA = {
       "date_of_birth": "1986-01-01",
       "nationality": "Cambodian",
       "id_number": "DOC-0007",
-      "address": "Tonle Bassac, Phnom Penh",
+      "address": "Tonle Basak, Chamkar Mon, Phnom Penh",
+      "address_kh": "សង្កាត់ទន្លេបាសាក់ ខណ្ឌចំការមន រាជធានីភ្នំពេញ",
+      "address_area": "AREA-0003 (GEO-0.2)",
       "source": "moi",
       "added_by_team": [
-       "nationality",
-       "address"
+       "nationality"
       ]
      }
     ]
@@ -224,12 +227,13 @@ const OFFLINE_DATA = {
       "date_of_birth": "1986-12-31",
       "nationality": "Cambodian",
       "id_number": "TEAM-DOC-0061",
-      "address": "Tonle Bassac, Phnom Penh",
+      "address": "Wat Phnom, Daun Penh, Phnom Penh",
+      "address_kh": "សង្កាត់វត្តភ្នំ ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ",
+      "address_area": "AREA-0008 (GEO-0.2)",
       "source": "moi",
       "added_by_team": [
        "nationality",
-       "id_number",
-       "address"
+       "id_number"
       ]
      }
     ]
@@ -269,11 +273,12 @@ const OFFLINE_DATA = {
       "date_of_birth": "1984-06-27",
       "nationality": "Cambodian",
       "id_number": "DOC-0184",
-      "address": "Tonle Bassac, Phnom Penh",
+      "address": "Chey Chumneah, Daun Penh, Phnom Penh",
+      "address_kh": "សង្កាត់ជ័យជំនះ ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ",
+      "address_area": "AREA-0010 (GEO-0.2)",
       "source": "moi",
       "added_by_team": [
-       "nationality",
-       "address"
+       "nationality"
       ]
      }
     ]
@@ -313,11 +318,12 @@ const OFFLINE_DATA = {
       "date_of_birth": "1990-10-22",
       "nationality": "Cambodian",
       "id_number": "DOC-0186",
-      "address": "Tonle Bassac, Phnom Penh",
+      "address": "Veal Vong, 7 Makara, Phnom Penh",
+      "address_kh": "សង្កាត់វាលវង់ ខណ្ឌ៧មករា រាជធានីភ្នំពេញ",
+      "address_area": "AREA-0012 (GEO-0.2)",
       "source": "moi",
       "added_by_team": [
-       "nationality",
-       "address"
+       "nationality"
       ]
      }
     ]
@@ -364,11 +370,12 @@ const OFFLINE_DATA = {
       "date_of_birth": "1990-05-08",
       "nationality": "Cambodian",
       "id_number": "DOC-0187",
-      "address": "Tonle Bassac, Phnom Penh",
+      "address": "Veal Vong, 7 Makara, Phnom Penh",
+      "address_kh": "សង្កាត់វាលវង់ ខណ្ឌ៧មករា រាជធានីភ្នំពេញ",
+      "address_area": "AREA-0012 (GEO-0.2)",
       "source": "moi",
       "added_by_team": [
-       "nationality",
-       "address"
+       "nationality"
       ]
      },
      {
@@ -378,11 +385,12 @@ const OFFLINE_DATA = {
       "date_of_birth": "1990-10-22",
       "nationality": "Cambodian",
       "id_number": "DOC-0186",
-      "address": "Tonle Bassac, Phnom Penh",
+      "address": "Veal Vong, 7 Makara, Phnom Penh",
+      "address_kh": "សង្កាត់វាលវង់ ខណ្ឌ៧មករា រាជធានីភ្នំពេញ",
+      "address_area": "AREA-0012 (GEO-0.2)",
       "source": "moi",
       "added_by_team": [
-       "nationality",
-       "address"
+       "nationality"
       ]
      }
     ],
@@ -427,11 +435,12 @@ const OFFLINE_DATA = {
       "date_of_birth": "1984-06-27",
       "nationality": "Cambodian",
       "id_number": "DOC-0184",
-      "address": "Tonle Bassac, Phnom Penh",
+      "address": "Chey Chumneah, Daun Penh, Phnom Penh",
+      "address_kh": "សង្កាត់ជ័យជំនះ ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ",
+      "address_area": "AREA-0010 (GEO-0.2)",
       "source": "moi",
       "added_by_team": [
-       "nationality",
-       "address"
+       "nationality"
       ]
      },
      {
@@ -441,12 +450,13 @@ const OFFLINE_DATA = {
       "date_of_birth": "1989-02-07",
       "nationality": "Cambodian",
       "id_number": "TEAM-DOC-0065",
-      "address": "Tonle Bassac, Phnom Penh",
+      "address": "Chey Chumneah, Daun Penh, Phnom Penh",
+      "address_kh": "សង្កាត់ជ័យជំនះ ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ",
+      "address_area": "AREA-0010 (GEO-0.2)",
       "source": "moi",
       "added_by_team": [
        "nationality",
-       "id_number",
-       "address"
+       "id_number"
       ]
      }
     ],
@@ -515,11 +525,12 @@ const OFFLINE_DATA = {
       "date_of_birth": "1977-10-28",
       "nationality": "Cambodian",
       "id_number": "DOC-0183",
-      "address": "Tonle Bassac, Phnom Penh",
+      "address": "Wat Phnom, Daun Penh, Phnom Penh",
+      "address_kh": "សង្កាត់វត្តភ្នំ ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ",
+      "address_area": "AREA-0008 (GEO-0.2)",
       "source": "moi",
       "added_by_team": [
-       "nationality",
-       "address"
+       "nationality"
       ]
      }
     ]
@@ -583,11 +594,12 @@ const OFFLINE_DATA = {
       "date_of_birth": "1977-10-28",
       "nationality": "Cambodian",
       "id_number": "DOC-0183",
-      "address": "Tonle Bassac, Phnom Penh",
+      "address": "Wat Phnom, Daun Penh, Phnom Penh",
+      "address_kh": "សង្កាត់វត្តភ្នំ ខណ្ឌដូនពេញ រាជធានីភ្នំពេញ",
+      "address_area": "AREA-0008 (GEO-0.2)",
       "source": "moi",
       "added_by_team": [
-       "nationality",
-       "address"
+       "nationality"
       ]
      }
     ]

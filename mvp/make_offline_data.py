@@ -15,7 +15,7 @@ make_keys()
 
 import httpx  # noqa: E402
 
-from app import config, sandbox  # noqa: E402
+from app import config, messages, sandbox  # noqa: E402
 from tests import fake_sandbox  # noqa: E402
 
 client = TestClient(fake_sandbox.app)
@@ -29,7 +29,7 @@ copy = fake_sandbox.COPY
 
 notices = []
 for notice in copy["birth_notices"] + [{**n, "team_record": True} for n in moi.NEW_NOTICES]:
-    data, gaps = moi._release([notice], config.FIELDS)
+    data, gaps = moi._release([notice], list(messages.CONSENT_FIELDS))
     notices.append({"tracking": notice["id"], "parent_id": notice.get("parent_id"),
                     "guardian_id": notice.get("guardian_id"), "data": data, "gaps": gaps})
 

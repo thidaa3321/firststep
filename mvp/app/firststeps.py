@@ -16,7 +16,7 @@ import jwt
 import segno
 from fastapi import APIRouter, File, Form, Request, Response, UploadFile
 
-from . import camdx, config, signing
+from . import camdx, config, messages, signing
 from .common import (ApiError, ChildName, Strict, now, now_iso, require_app_header,
                      require_demo_mode, same_secret)
 
@@ -239,7 +239,7 @@ def create_request(body: NewRequest, request: Request):
         consent = signing.sign({
             "typ": "consent-record", "iss": "firststeps", "aud": "firststeps",
             "sub": request_id, "prt": session["parent_ref"], "trk": tracking,
-            "commune": f"commune:{body.commune_id}", "fields": config.FIELDS,
+            "commune": f"commune:{body.commune_id}", "fields": list(messages.CONSENT_FIELDS),
             "iat": now(), "exp": now() + config.CONSENT_SECONDS,
         }, _private_key)
         db.execute(
@@ -252,8 +252,9 @@ def create_request(body: NewRequest, request: Request):
     try:
         sent = camdx.call(
             "firststeps", f"commune:{body.commune_id}", "POST", "/commune/cases",
-            label="New case", json={"request_id": request_id, "reference": reference,
-                                    "tracking_numbers": tracking, "commune": body.commune_id})
+            label="New case", json=messages.NewCase(
+                request_id=request_id, reference=reference, tracking_numbers=tracking,
+                commune=body.commune_id).model_dump())
         delivered = sent.status_code == 202
     except ApiError:
         delivered = False
@@ -354,7 +355,8 @@ def submit_child_name(request_id: str, body: ChildName, request: Request):
     name = body.clean()
     sent = camdx.call("firststeps", f"commune:{commune}", "POST",
                       f"/commune/cases/{request_id}/child-name",
-                      label="Forward baby's name from parent", json=name)
+                      label="Forward baby's name from parent",
+                      json=messages.ChildNameForward(**name).model_dump())
     if sent.status_code != 202:
         raise ApiError(502, "exchange_unavailable")
     with _lock, database() as db:
@@ -387,24 +389,19 @@ def consent_token(request_id: str, request: Request):
         if consent["sub"] != request_id or consent["commune"] != member:
             raise ApiError(403, "consent_invalid")
         expires = now() + config.TOKEN_SECONDS
-        token = signing.sign({
-            "typ": "consent-token", "iss": "firststeps", "aud": "moi", "sub": request_id,
-            "commune": member, "prt": consent["prt"], "trk": consent["trk"],
-            "fields": consent["fields"], "jti": uuid.uuid4().hex,
-            "iat": now(), "exp": expires,
-        }, _private_key)
+        # Built through the published schema, so a token never leaves in another shape.
+        claims = messages.ConsentToken(
+            typ="consent-token", iss="firststeps", aud="moi", sub=request_id,
+            commune=member, prt=consent["prt"], trk=consent["trk"],
+            fields=consent["fields"], jti=uuid.uuid4().hex, iat=now(), exp=expires)
+        token = signing.sign(claims.model_dump(), _private_key)
         db.execute("UPDATE requests SET token_expires = ? WHERE id = ?", (expires, request_id))
-    return {"consent_token": token, "expires_in": config.TOKEN_SECONDS}
-
-
-class StatusUpdate(Strict):
-    status: str
-    missing_items: list[str] = []
-    pickup_code: str | None = None
+    return messages.ConsentTokenReply(consent_token=token,
+                                      expires_in=config.TOKEN_SECONDS).model_dump()
 
 
 @router.post("/requests/{request_id}/status", status_code=204)
-def update_status(request_id: str, body: StatusUpdate, request: Request):
+def update_status(request_id: str, body: messages.StatusUpdate, request: Request):
     member = camdx.require_member(request)
     with _lock, database() as db:
         row = _commune_request(db, request_id, member)

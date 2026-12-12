@@ -117,3 +117,21 @@
 - Team lead: status "Received" renamed "Submitted"; first timeline line "...request submitted".
   Sign-in card shows the name only. Branches: GitHub has only `main` (mvp deleted); local
   `setup-memory` kept at the team lead's request.
+
+## 2026-12-12: interoperability (D29)
+- Consent token names MOI fields; MOI releases per field; JSON Schemas published; mapping table
+  with ISO 8601 / ISO 5218 / ISO 3166 in DATA-DICTIONARY (5218 and 3166 mapped, not sent yet).
+- Ran: 69 tests pass (9 new); offline data unchanged after regeneration; live run against the
+  sandbox: same timings, log shows the 17 field names, ids masked.
+- Log: one line per call; MOI's registry reads indented under the commune's "Request data from
+  MOI" (sent/reply order kept on the server as seq/end_seq). Two-lines-per-call tried first;
+  team lead found it ugly.
+
+## 2026-12-13: addresses from the sandbox; mock data in the log
+- Sandbox openapi.json: route names are operationIds (`moiGetPerson`…), no titles. Log label
+  "MOI: read person" → "MOI: person record"; "parent's birth notices" → "child's birth notice (check parent)".
+- Found `/people/{id}/residences` (area_id) and MOP `/mop/open-api/v1/geo-areas` (code list GEO-0.2,
+  Khmer + English, commune → district → province). Parent address now from these; team text only
+  when no residence. Consent field `parent:Residence.area_id` replaces `parent:Person.ext_address`.
+- MOI logs one local line "Team mock data (local file)" under the release: field names and counts only.
+- Ran: 68 flow tests + 3 live pass; offline replay ok; live run: Visal's address from sandbox.

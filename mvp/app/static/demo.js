@@ -25,6 +25,8 @@ function name(member) {
   if (member === "firststeps") return "FirstSteps";
   if (member === "moi") return "MOI service";
   if (member === "moi-registry") return "MOI registry";
+  if (member === "mop-registry") return "MOP registry";
+  if (member === "team-mock") return "team mock file";
   return "Commune " + (COMMUNES[member.split(":")[1]] || "");
 }
 
@@ -35,6 +37,10 @@ const camdxName = () => "CamDX";
 function route(e) {
   const span = document.createElement("span");
   span.className = "route";
+  if (e.via === "local") {  // read from a file on the same machine: no exchange involved
+    span.append(name(e.from) + " → " + name(e.to) + " (local)");
+    return span;
+  }
   const camdx = document.createElement("b");
   camdx.className = "camdx";
   camdx.textContent = camdxName(e);
@@ -45,11 +51,42 @@ function route(e) {
 let selected = null;
 let shown = "";
 
+/* One line per call, newest first. A call made by the receiver of another call while that call
+   was still waiting (MOI reading its registry during a release) is that call's step: it is shown
+   indented under it, in the order it happened. */
+function parentOf(c, entries) {
+  let best = null;
+  for (const p of entries) {
+    // Starts after it, and finishes before it (or it is still waiting): really inside it.
+    const inside = c.seq > p.seq && (p.end_seq == null || (c.end_seq != null && c.end_seq < p.end_seq));
+    if (p !== c && c.from === p.to && inside && (!best || p.seq > best.seq)) best = p;
+  }
+  return best;
+}
+
+function lineList(entries) {
+  const children = new Map();
+  const top = [];
+  for (const e of entries) {
+    const p = parentOf(e, entries);
+    if (p) children.set(p.seq, [...(children.get(p.seq) || []), e]);
+    else top.push(e);
+  }
+  const list = [];
+  const add = (e, depth) => {
+    list.push({ e, depth });
+    for (const c of (children.get(e.seq) || []).sort((a, b) => a.seq - b.seq)) add(c, depth + 1);
+  };
+  for (const e of top.sort((a, b) => b.seq - a.seq)) add(e, 0);
+  return list;
+}
+
 function draw(entries) {
-  const key = entries.map((e) => e.seq).join(",") + "|" + selected;
+  const list = lineList(entries);
+  const key = list.map((l) => `${l.e.seq}:${l.e.end_seq}`).join(",") + "|" + selected;
   if (key === shown) return;
   shown = key;
-  if (!entries.length) {
+  if (!list.length) {
     const li = document.createElement("li");
     li.className = "none";
     li.textContent = "No calls yet.";
@@ -57,16 +94,19 @@ function draw(entries) {
     detail.textContent = "Click a line to see the masked token and reply.";
     return;
   }
-  lines.replaceChildren(...[...entries].reverse().map((e) => {
+  lines.replaceChildren(...list.map(({ e, depth }) => {
     const li = document.createElement("li");
+    if (depth) li.className = "step";
     const button = document.createElement("button");
     button.type = "button";
-    button.className = (e.ok ? "ok" : "refused") + (e.seq === selected ? " selected" : "");
+    const waiting = e.end_seq == null;
+    button.className = (waiting ? "waiting" : e.ok ? "ok" : "refused") + (e.via === "local" ? " local" : "")
+      + (e.seq === selected ? " selected" : "");
     const parts = [
-      ["time", new Date(e.at).toLocaleTimeString("en-GB")],
+      ["time", new Date(e.at || e.sent_at).toLocaleTimeString("en-GB")],
       ["route", null],
-      ["label", e.label],
-      ["code", e.ok ? `${e.status} OK` : `${e.status} REFUSED`],
+      ["label", (depth ? "↳ " : "") + e.label],
+      ["code", waiting ? "waiting…" : e.ok ? `${e.status} OK` : `${e.status} REFUSED`],
     ];
     for (const [cls, text] of parts) {
       if (cls === "route") { button.appendChild(route(e)); continue; }
@@ -82,11 +122,17 @@ function draw(entries) {
 }
 
 function show(e) {
+  if (e.via === "local") {
+    detail.textContent = `LOCAL  ${name(e.from)} reads ${e.path} (team mock data, not from the sandbox)\n\n` +
+      `USED FOR (field names and counts only)\n${JSON.stringify(e.received, null, 2)}`;
+    return;
+  }
   detail.textContent =
     `ROUTE  ${name(e.from)} → ${camdxName(e)}${e.via === "sandbox" ? " (organisers' sandbox)" : " (simulated)"} → ${name(e.to)}\n\n` +
     `${e.method} ${e.path}\n` + (e.via === "sandbox" ? "Authorization: Bearer •••" : `X-Road-Client: ${e.from}`) +
     `\n\nSENT\n${JSON.stringify(e.sent, null, 2)}` +
-    `\n\nREPLY ${e.status}\n${JSON.stringify(e.received, null, 2)}`;
+    (e.end_seq == null ? "\n\n(waiting for the reply)"
+      : `\n\nREPLY ${e.status}${e.ms != null ? ` · ${e.ms} ms` : ""}\n${JSON.stringify(e.received, null, 2)}`);
 }
 
 async function readLog() {

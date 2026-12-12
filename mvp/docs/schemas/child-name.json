@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://firststeps.example/schemas/child-name.json",
+  "additionalProperties": false,
+  "description": "A name the parent gives a baby whose birth notice has none. FirstSteps keeps no copy.",
+  "properties": {
+    "tracking": {
+      "description": "MOI BirthNotice.id from the hospital birth notice (CamDX sandbox format).",
+      "examples": [
+        "BIRTH-NOTICE-9003"
+      ],
+      "pattern": "^BIRTH-NOTICE-\\d{4}$",
+      "title": "Tracking",
+      "type": "string"
+    },
+    "surname": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Surname",
+      "type": "string"
+    },
+    "given_name": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Given Name",
+      "type": "string"
+    }
+  },
+  "required": [
+    "tracking",
+    "surname",
+    "given_name"
+  ],
+  "title": "child-name",
+  "type": "object"
+}

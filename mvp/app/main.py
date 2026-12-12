@@ -1,4 +1,4 @@
-"""One server: the web pages, the FirstSteps API, and the commune and GDI mocks."""
+"""One server: the web pages, the FirstSteps API, the commune mock and the MoI release point."""
 import logging
 
 from fastapi import FastAPI, Request
@@ -12,7 +12,7 @@ from keys.make_keys import make_keys
 
 make_keys()  # first run only
 
-from mocks import commune, gdi  # noqa: E402  (they read the keys on import)
+from mocks import commune, moi  # noqa: E402  (they read the keys on import)
 
 from . import camdx, config, firststeps  # noqa: E402
 from .common import ApiError, require_app_header, require_demo_mode  # noqa: E402
@@ -42,7 +42,7 @@ async def guard(request: Request, call_next):
             return JSONResponse({"code": "invalid_request"}, status_code=411, headers=HEADERS)
     response = await call_next(request)
     response.headers.update(HEADERS)
-    private = request.url.path.startswith(("/api/", "/commune/", "/gdi/"))
+    private = request.url.path.startswith(("/api/", "/commune/", "/moi/"))
     response.headers["Cache-Control"] = "no-store" if private else "no-cache"
     return response
 
@@ -72,7 +72,7 @@ def unexpected(request: Request, error: Exception):
 
 app.include_router(firststeps.router)
 app.include_router(commune.router)
-app.include_router(gdi.router)
+app.include_router(moi.router)
 
 
 @app.post("/api/demo/reset", status_code=204)

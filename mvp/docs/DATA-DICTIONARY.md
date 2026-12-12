@@ -2,40 +2,50 @@
 
 Every field that moves, where it comes from, and who receives it. All values are synthetic.
 
+- **MOI sandbox:** read live from the organisers' CamDX hackathon sandbox (`https://sbh-api.tsc.gov.kh`, MOI routes). Field names as in its `openapi.json` 0.4.0.
+- **Team mock:** invented by the FirstSteps team where the sandbox holds nothing (`data/moi_supplement.json`). Marked with `*` and "added by team" on screen.
+
 ## Shared keys
 
 These let the systems talk about the same thing.
 
 | Key | Example | Used by |
 |---|---|---|
-| Birth notice tracking number | `BN-260201` | Hospital, parent, FirstSteps, commune, GDI |
-| Request ID | random 32 characters | FirstSteps, commune, GDI |
-| Commune code | `tonle-bassac` | FirstSteps, commune, GDI |
-| Parent reference | `KH-SIM-0001` | Login provider, FirstSteps, GDI |
+| Birth notice tracking number = MOI `BirthNotice.id` | `BIRTH-NOTICE-0007` | Parent, FirstSteps, commune, MOI |
+| Parent reference = MOI `Person.id` (from the simulated CamDigiKey login) | `PERSON-0007` | Login, FirstSteps, MOI |
+| Request ID | random 32 characters | FirstSteps, commune, MOI |
+| Commune code ↔ MOI area | `tonle-bassac` ↔ `GEO-AREA-0003` (team mock link) | FirstSteps, commune, MOI |
 
 ## Certificate data
 
-Released by GDI to the commune named in the token, and to nobody else.
+Released by MOI to the commune named in the token, and to nobody else.
 
-| Field | Source | Needed for |
-|---|---|---|
-| Child name, sex | Hospital birth notice | The certificate |
-| Date, time, place of birth; birth weight | Hospital birth notice | The certificate |
-| Mother's and father's name, date of birth, nationality | GDI registry | The certificate |
-| Parent ID number, address | GDI registry | Identifying the parents |
-| Marriage certificate number and date | GDI registry, or parent upload if GDI has none | Parents' civil status |
+| Field | Source | Sandbox route or field | Needed for |
+|---|---|---|---|
+| Child name, sex | MOI sandbox | `/people/{child_id}`: `full_name`, `full_name_kh`, `gender` | The certificate |
+| Date of birth | MOI sandbox | birth notice `birth_date` | The certificate |
+| Time and place of birth, birth weight | Team mock | not in the sandbox | The certificate |
+| Father's name, date of birth | MOI sandbox | `/people/{parent_id}`: `full_name`, `dob` | The certificate |
+| Father's ID number | MOI sandbox | `/people/{id}/identity-documents`: valid `NATIONAL_ID` `document_ref` | Identifying the parents |
+| Nationality, address | Team mock | not in the MOI `Person` record | The certificate; identifying the parents |
+| Mother (all fields) | Team mock | the sandbox birth notice names one parent only | The certificate |
+| Marriage certificate number and date | MOI sandbox, or parent upload if MOI has none | `/people/{id}/civil-records`: `record_type=MARRIAGE`, `certificate_ref`, `registered_on` | Parents' civil status |
+
+The duplicate check reads `/civil-records?record_type=BIRTH&birth_notice_id=…`. A `REGISTERED` or
+`CORRECTED` birth record means a certificate already exists.
 
 ## What each party holds
 
 | Party | Holds | Never holds |
 |---|---|---|
-| FirstSteps | Parent reference, tracking numbers, commune, signed approval, status, timeline | Names of children or the other parent, ID numbers, any GDI data |
-| Commune | The case, data released by GDI, uploaded documents, certificates issued | Any key that can create a token |
-| GDI | Birth notices, civil registry, which tokens were used | Parent's login or PIN |
-| Exchange log | Who called whom, when, result; values masked | Names, ID numbers, full tracking numbers |
+| FirstSteps | Parent reference, tracking numbers, commune, signed approval, status, timeline | Names of children or the other parent, ID numbers, any MOI data |
+| Commune | The case, data released by MOI, uploaded documents, certificates issued in the demo | Any key that can create a token |
+| MOI release point | Which tokens were used, the sandbox token | Parent's login or PIN |
+| CamDX sandbox (organisers) | The MOI records | Anything we write: it is read-only |
+| Exchange log | Who called whom, when, result; ids and values masked | Names, ID numbers, full ids, the sandbox token |
 
 ## Matching a parent to a child
 
-A birth notice carries the parents' **names and phone numbers**, not an ID number. GDI
-releases data only if the logged-in parent matches the mother or father on **every** notice,
-by name and phone. A wrong number and someone else's child give the same answer.
+MOI releases data only if **every** tracking number is in the logged-in parent's own list
+(`/people/{parent}/birth-notices`) with that person as `parent_id` or `guardian_id`. A wrong
+number and someone else's child give the same answer.

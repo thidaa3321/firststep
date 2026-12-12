@@ -8,7 +8,7 @@ KEY_DIR = Path(__file__).resolve().parent
 
 
 def make_keys(overwrite: bool = False) -> None:
-    for owner in ("firststeps", "gdi"):
+    for owner in ("firststeps", "moi"):
         private_path = KEY_DIR / f"{owner}_private.pem"
         public_path = KEY_DIR / f"{owner}_public.pem"
         if private_path.exists() and public_path.exists() and not overwrite:

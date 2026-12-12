@@ -15,19 +15,24 @@
 | N5 | Check the Khmer wording on screen | Sophanit |
 | N6 | Fill in "work during the event" in `mvp/README.md` | All |
 | N7 | Rehearse `mvp/docs/DEMO-SCRIPT.md` three times | All |
+| N8 | Record the full demo as a backup (criteria accept captured evidence) | All |
+| N9 | Re-render `mvp/docs/data-flow.png`: it still shows GDI and invented data | Thida |
+| N10 | Deck slide on interoperability and DPI (criterion C1.4, 10%) | Thida |
+| N11 | Khmer check now includes new strings: MOI = ក្រសួងមហាផ្ទៃ, "added by team" note, persona stories | Sophanit |
 
 Not built (decided to skip): rate limits, commune kill switch, HTTPS, officer passwords.
 
-## Waiting on organisers (Sat 12 Dec)
+## Waiting on organisers
 
-- Q1. What does the CamDigiKey login return, and how do we verify it?
-- Q2. Does CamDigiKey support per-action approval with a PIN?
-- Q3. How does the CamDX simulation authenticate institutions?
-- Q4. Judging criteria, and what exactly to submit.
+- Optional: will the sandbox get a second parent on birth notices?
+- Answered 12 Dec: judging criteria and submission list (`CamDX_Applicant_Judging_Criteria.pdf`);
+  CamDX = bearer-token sandbox (wiki); CamDigiKey and signatures not required by the criteria.
 
 ## Open, not blocking the MVP
 
-- Does real GDI store the tracking number, and which parent records does it hold?
+- Real MOI: does it hold both parents on a birth notice, nationality and address?
+- Sandbox has one unregistered family, so the full demo path works once per reset.
+- After an officer verifies a missing document, record it in the registry so no parent supplies it twice (planned, not built).
 - Ministry of Interior authorisation for GDI to release parent data.
 - Official Khmer text of Prakas 4772 not checked against the English copy.
 
@@ -43,7 +48,7 @@ None.
 - [x] Missing item reported, uploaded, reviewed (11 Dec)
 - [x] Replayed token rejected on screen (11 Dec)
 - [x] Wrong tracking number rejected on screen (11 Dec)
-- [ ] Works with organisers' CamDigiKey and CamDX
+- [x] Works against the organisers' CamDX sandbox with our token (12 Dec)
 - [ ] Backup recording in case the live demo fails
 - [ ] No secrets in git
 - [ ] Submitted before Sun 11:45

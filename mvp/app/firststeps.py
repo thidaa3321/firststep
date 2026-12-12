@@ -1,7 +1,7 @@
 """FirstSteps API: sessions, requests, consent records, consent tokens.
 
 Stores the identity reference, tracking numbers, status and timeline.
-It never receives or stores family records from GDI.
+It never receives or stores family records from MoI.
 """
 import hashlib
 import json
@@ -23,7 +23,8 @@ from .common import (ApiError, Strict, now, now_iso, require_app_header,
 router = APIRouter(prefix="/api")
 
 COOKIE = "fs_session"
-TRACKING_FORMAT = re.compile(r"^BN-\d{6}$")
+# MoI birth notice ids in the CamDX sandbox, e.g. BIRTH-NOTICE-0007.
+TRACKING_FORMAT = re.compile(r"^BIRTH-NOTICE-\d{4}$")
 CLOSED = {"withdrawn", "duplicate", "conflict", "rejected"}
 # Which status a commune may move a request to, from each status.
 COMMUNE_MOVES = {
@@ -80,8 +81,8 @@ def reset() -> None:
 
 
 def _parents() -> dict:
-    """Stand-in for what CamDigiKey would tell us at login: a reference and a name."""
-    return {p["ref"]: p for p in config.load_json("parents.json")["parents"]}
+    """Stand-in for what CamDigiKey would tell us at login: the MoI person id and a name."""
+    return {p["ref"]: p for p in config.load_json("personas.json")}
 
 
 def _hash(value: str) -> str:
@@ -150,9 +151,7 @@ def get_config():
 @router.get("/demo/personas")
 def personas():
     require_demo_mode()
-    parents = _parents()
-    return [{**p, "name": parents[p["ref"]]["name"], "kh": parents[p["ref"]]["kh"]}
-            for p in config.load_json("personas.json")]
+    return config.load_json("personas.json")
 
 
 @router.get("/demo/qr.svg")
@@ -358,7 +357,7 @@ def consent_token(request_id: str, request: Request):
             raise ApiError(403, "consent_invalid")
         expires = now() + config.TOKEN_SECONDS
         token = signing.sign({
-            "typ": "consent-token", "iss": "firststeps", "aud": "gdi", "sub": request_id,
+            "typ": "consent-token", "iss": "firststeps", "aud": "moi", "sub": request_id,
             "commune": member, "prt": consent["prt"], "trk": consent["trk"],
             "fields": consent["fields"], "jti": uuid.uuid4().hex,
             "iat": now(), "exp": expires,

@@ -307,8 +307,8 @@ function guide(full) {
   const faq = [
     [t("What do I need to start?", "តើខ្ញុំត្រូវការអ្វីខ្លះ?"), t("A CamDigiKey account, the hospital tracking number for each child, and your commune. One approval covers twins.", "គណនី CamDigiKey លេខតាមដានសម្រាប់កូនម្នាក់ៗ និងឃុំ ឬសង្កាត់របស់អ្នក។")],
     [t("What if a record is missing?", "បើខ្វះឯកសារ តើត្រូវធ្វើដូចម្តេច?"), t("Open the request marked “Action needed” and send only the item the office asks for.", "បើកសំណើដែលត្រូវបំពេញបន្ថែម ហើយផ្តល់តែឯកសារដែលបានស្នើសុំ។")],
-    [t("Can I withdraw my approval?", "តើខ្ញុំអាចដកការយល់ព្រមបានទេ?"), t("Yes, until GDI releases the data.", "បាន មុនពេល GDI ផ្តល់ទិន្នន័យ។")],
-    [t("Where do family records go?", "តើទិន្នន័យគ្រួសាររក្សានៅឯណា?"), t("GDI sends the approved fields straight to your commune. FirstSteps keeps only your approval and the case status.", "GDI ផ្តល់ទិន្នន័យទៅឃុំ ឬសង្កាត់ដោយផ្ទាល់។ FirstSteps រក្សាទុកតែការយល់ព្រម និងស្ថានភាព។")],
+    [t("Can I withdraw my approval?", "តើខ្ញុំអាចដកការយល់ព្រមបានទេ?"), t("Yes, until MOI releases the data.", "បាន មុនពេល MOI ផ្តល់ទិន្នន័យ។")],
+    [t("Where do family records go?", "តើទិន្នន័យគ្រួសាររក្សានៅឯណា?"), t("MOI sends the approved fields straight to your commune. FirstSteps keeps only your approval and the case status.", "MOI ផ្តល់ទិន្នន័យទៅឃុំ ឬសង្កាត់ដោយផ្ទាល់។ FirstSteps រក្សាទុកតែការយល់ព្រម និងស្ថានភាព។")],
   ];
   return h("section", { class: "panel guide " + (full ? "full" : "") },
     h("div", { class: "panelhead" }, h("h2", null, t("How it works", "របៀបដំណើរការ")), icon("book", 18)),
@@ -401,7 +401,7 @@ function newRequest() {
     return h("section", { class: "form-card" },
       h("div", { class: "eyeline" }, t("NEW REQUEST · 2 OF 2", "សំណើថ្មី · ២/២")),
       h("h2", null, t("Review your approval", "ពិនិត្យការយល់ព្រមរបស់អ្នក")),
-      h("p", null, t("This lets GDI share the information below with this office, for birth registration only.", "ការយល់ព្រមនេះអនុញ្ញាតឱ្យ GDI ផ្តល់ព័ត៌មានខាងក្រោមទៅការិយាល័យនេះ សម្រាប់ការចុះបញ្ជីកំណើតប៉ុណ្ណោះ។")),
+      h("p", null, t("This lets MOI share the information below with this office, for birth registration only.", "ការយល់ព្រមនេះអនុញ្ញាតឱ្យ MOI ផ្តល់ព័ត៌មានខាងក្រោមទៅការិយាល័យនេះ សម្រាប់ការចុះបញ្ជីកំណើតប៉ុណ្ណោះ។")),
       h("dl", null,
         h("dt", null, t("Receiving office", "ការិយាល័យទទួល")), h("dd", null, communeName(form.commune)),
         h("dt", null, t("Birth notices", "លិខិតជូនដំណឹងកំណើត")), h("dd", null, numbers.join(", ")),
@@ -417,8 +417,8 @@ function newRequest() {
 
   const samples = [
     persona && [t("My birth notices", "លិខិតរបស់ខ្ញុំ"), persona.tracking],
-    [t("Another family's number", "លេខរបស់គ្រួសារផ្សេង"), ["BN-260401"]],
-    persona && persona.ref === "KH-SIM-0003" && [t("My new baby", "កូនថ្មីរបស់ខ្ញុំ"), ["BN-260102"]],
+    persona && persona.ref !== "PERSON-0007" && [t("Another family's child", "កូនរបស់គ្រួសារផ្សេង"), ["BIRTH-NOTICE-0007"]],
+    [t("A made-up number", "លេខប្រឌិត"), ["BIRTH-NOTICE-9999"]],
   ].filter(Boolean);
 
   return h("section", { class: "form-card" },
@@ -426,14 +426,14 @@ function newRequest() {
     h("h2", null, t("Enter birth notice details", "បញ្ចូលព័ត៌មានលិខិតជូនដំណឹងកំណើត")),
     h("p", null, t("Use the tracking number on each child’s hospital birth notice.", "ប្រើលេខតាមដានលើលិខិតជូនដំណឹងកំណើតរបស់កូនម្នាក់ៗ។")),
     h("div", { class: "demo-box" },
-      h("small", null, icon("flask", 14), " ", t("Your sample numbers are filled in. GDI refuses made-up numbers.", "លេខគំរូរបស់អ្នកត្រូវបានបំពេញរួចហើយ។")),
+      h("small", null, icon("flask", 14), " ", t("Your sample numbers are filled in. MOI refuses made-up numbers.", "លេខគំរូរបស់អ្នកត្រូវបានបំពេញរួចហើយ។")),
       h("div", { class: "chips" }, samples.map(([label, list]) =>
         h("button", { type: "button", class: "secondary small", onclick: () => { form.tracking = [...list]; render(); } }, label)))),
     h("form", {
       onsubmit: (e) => {
         e.preventDefault();
         const clean = form.tracking.map((n) => n.trim().toUpperCase());
-        if (new Set(clean).size !== clean.length || !clean.every((n) => /^BN-\d{6}$/.test(n))) state.error = "invalid_request";
+        if (new Set(clean).size !== clean.length || !clean.every((n) => /^BIRTH-NOTICE-\d{4}$/.test(n))) state.error = "invalid_request";
         else { state.error = ""; form.step = "review"; }
         render();
       },
@@ -441,7 +441,7 @@ function newRequest() {
     form.tracking.map((value, i) => h("div", { class: "field" },
       h("label", { for: "track" + i }, t("Tracking number · Child ", "លេខតាមដាន · កូន "), String(i + 1)),
       h("div", { class: "field-row" },
-        h("input", { id: "track" + i, autocomplete: "off", maxlength: "9", required: true, placeholder: "BN-260201", value, oninput: (e) => { form.tracking[i] = e.target.value; } }),
+        h("input", { id: "track" + i, autocomplete: "off", maxlength: "17", required: true, placeholder: "BIRTH-NOTICE-0007", value, oninput: (e) => { form.tracking[i] = e.target.value; } }),
         form.tracking.length > 1 && h("button", { type: "button", class: "iconbtn", "aria-label": t("Remove child", "លុបកូន"), onclick: () => { form.tracking.splice(i, 1); render(); } }, icon("trash"))))),
     form.tracking.length < state.config.max_children && h("button", { type: "button", class: "textbtn", onclick: () => { form.tracking.push(""); render(); } },
       icon("plus", 16), t("Add another child", "បន្ថែមកូនម្នាក់ទៀត")),
@@ -493,7 +493,7 @@ function parentDetail(request) {
       h("button", { class: "primary", onclick: () => go("new") }, icon("plus", 17), t("New request", "សំណើថ្មី"))),
     request.status === "missing" && h("div", { class: "actionbox needed" },
       h("h3", null, icon("upload", 19), t("Needed from you: ", "ត្រូវការពីអ្នក៖ "), tr(MISSING_ITEMS[item] || [item, item])),
-      h("p", null, t("GDI has no record of this, so only this one item is needed.", "GDI មិនមានកំណត់ត្រានេះ ដូច្នេះត្រូវការតែឯកសារនេះប៉ុណ្ណោះ។")),
+      h("p", null, t("MOI has no record of this, so only this one item is needed.", "MOI មិនមានកំណត់ត្រានេះ ដូច្នេះត្រូវការតែឯកសារនេះប៉ុណ្ណោះ។")),
       h("button", { class: "primary", disabled: state.busy, onclick: () => sendDocument(request, sampleDocument()) },
         icon("file", 17), t("Send sample certificate", "ផ្ញើសំបុត្រគំរូ")),
       h("label", { class: "field" }, t("or choose your own file (PDF, JPG, PNG · 5 MB)", "ឬជ្រើសរើសឯកសារ (PDF, JPG, PNG · 5 MB)"),
@@ -524,7 +524,8 @@ function parentDetail(request) {
 
 const SOURCES = {
   notice: ["Hospital birth notice", "លិខិតពីមន្ទីរពេទ្យ"],
-  gdi: ["GDI registry", "បញ្ជី GDI"],
+  moi: ["MOI via CamDX sandbox", "ក្រសួងមហាផ្ទៃ តាម CamDX"],
+  team: ["Added by team (mock)", "បន្ថែមដោយក្រុម (គំរូ)"],
   upload: ["Parent upload", "ឯកសារពីឪពុកម្តាយ"],
   commune: ["Commune records", "កំណត់ត្រាឃុំ ឬសង្កាត់"],
 };
@@ -534,30 +535,42 @@ function fields(pairs) {
   return h("dl", { class: "fields" }, pairs.map(([label, value]) => [h("dt", null, label), h("dd", null, value)]));
 }
 
+/* A value the team added because the CamDX sandbox does not hold it. */
+const added = (record, key, value) => (record.added_by_team || []).includes(key)
+  ? h("span", { class: "team-value" }, value ?? "", h("sup", { title: "Added by the FirstSteps team (mock data)" }, " *"))
+  : (value ?? t("Not held by MOI", "ក្រសួងមហាផ្ទៃមិនមាន"));
+
 function releasedData(item) {
   if (!item.data) return null;
   const data = item.data;
+  const anyAdded = [...(data.children || []), ...(data.parents || [])].some((r) => (r.added_by_team || []).length);
   return h("section", { class: "panel record" },
     h("div", { class: "panelhead" },
       h("h2", null, t("Certificate data", "ទិន្នន័យសំបុត្រកំណើត")),
-      sim(t("Mock GDI · synthetic data", "ទិន្នន័យគំរូ"))),
-    h("p", null, t("Received signed from GDI. The signature was checked. Nothing here was retyped.", "ទទួលពី GDI ដោយមានហត្ថលេខា ដែលបានផ្ទៀងផ្ទាត់រួច។")),
+      sim(t("MOI data from the CamDX sandbox", "ទិន្នន័យក្រសួងមហាផ្ទៃ ពី CamDX"))),
+    h("p", null, t("Received signed from MOI. The signature was checked. Nothing here was retyped.", "ទទួលពីក្រសួងមហាផ្ទៃ ដោយមានហត្ថលេខា ដែលបានផ្ទៀងផ្ទាត់រួច។")),
+    anyAdded && h("p", { class: "team-note" }, h("b", null, "* "),
+      t("Added by the FirstSteps team (mock data): the CamDX sandbox does not hold this.", "បន្ថែមដោយក្រុម FirstSteps (ទិន្នន័យគំរូ)៖ CamDX មិនមានទិន្នន័យនេះទេ។")),
     (data.children || []).map((c, i) => h("div", { class: "block" },
-      h("h3", null, t("Child ", "កូន "), String(i + 1), source("notice")),
+      h("h3", null, t("Child ", "កូន "), String(i + 1), source("moi")),
       fields([
-        [t("Name", "ឈ្មោះ"), c.child_name], [t("Sex", "ភេទ"), c.sex],
-        [t("Born", "ថ្ងៃកំណើត"), `${c.date_of_birth} ${c.time_of_birth}`],
-        [t("Place", "ទីកន្លែង"), c.place_of_birth], [t("Birth notice", "លេខតាមដាន"), c.tracking],
+        [t("Name", "ឈ្មោះ"), t(c.child_name, c.child_name_kh || c.child_name)], [t("Sex", "ភេទ"), c.sex],
+        [t("Born", "ថ្ងៃកំណើត"), c.date_of_birth],
+        [t("Time", "ម៉ោង"), added(c, "time_of_birth", c.time_of_birth)],
+        [t("Weight", "ទម្ងន់"), added(c, "birth_weight_g", c.birth_weight_g ? `${c.birth_weight_g} g` : null)],
+        [t("Place", "ទីកន្លែង"), added(c, "place_of_birth", c.place_of_birth)], [t("Birth notice", "លេខតាមដាន"), c.tracking],
       ]))),
     (data.parents || []).map((p) => h("div", { class: "block" },
-      h("h3", null, p.role === "mother" ? t("Mother", "ម្តាយ") : t("Father", "ឪពុក"), source("gdi")),
+      h("h3", null, p.role === "mother" ? t("Mother", "ម្តាយ") : t("Father", "ឪពុក"), source(p.source === "team" ? "team" : "moi")),
       fields([
-        [t("Name", "ឈ្មោះ"), p.name], [t("Born", "ថ្ងៃកំណើត"), p.date_of_birth],
-        [t("Nationality", "សញ្ជាតិ"), p.nationality], [t("ID number", "លេខអត្តសញ្ញាណ"), p.id_number],
-        [t("Address", "អាសយដ្ឋាន"), p.address],
+        [t("Name", "ឈ្មោះ"), added(p, "name", t(p.name, p.name_kh || p.name))],
+        [t("Born", "ថ្ងៃកំណើត"), added(p, "date_of_birth", p.date_of_birth)],
+        [t("Nationality", "សញ្ជាតិ"), added(p, "nationality", p.nationality)],
+        [t("ID number", "លេខអត្តសញ្ញាណ"), added(p, "id_number", p.id_number)],
+        [t("Address", "អាសយដ្ឋាន"), added(p, "address", p.address)],
       ]))),
     data.marriage && h("div", { class: "block" },
-      h("h3", null, t("Parents' marriage", "អាពាហ៍ពិពាហ៍"), source("gdi")),
+      h("h3", null, t("Parents' marriage", "អាពាហ៍ពិពាហ៍"), source("moi")),
       fields([[t("Certificate", "សំបុត្រ"), data.marriage.certificate_no], [t("Date", "កាលបរិច្ឆេទ"), data.marriage.date]])),
     item.gaps.map((gap) => {
       const index = item.uploads.map((u) => u.item).lastIndexOf(gap.code);
@@ -565,7 +578,7 @@ function releasedData(item) {
       return h("div", { class: "block gap" },
         h("h3", null, t(gap.label, gap.kh), source("upload")),
         !upload || upload.state === "rejected"
-          ? h("p", null, t("Not in GDI. Waiting for the parent to send it.", "GDI មិនមានទិន្នន័យ។ កំពុងរង់ចាំឪពុកម្តាយ។"))
+          ? h("p", null, t("Not in MOI. Waiting for the parent to send it.", "MOI មិនមានទិន្នន័យ។ កំពុងរង់ចាំឪពុកម្តាយ។"))
           : h("p", null,
             OFFLINE
               ? upload.name
@@ -590,8 +603,8 @@ function officerAction(item) {
         button(t("Run duplicate check", "ពិនិត្យសំណើស្ទួន"), "duplicate-check"));
     case "checked":
       return box(
-        h("p", null, t("FirstSteps gives you a 5-minute, one-use token. GDI releases only what the parent approved.", "FirstSteps ផ្តល់សិទ្ធិប្រើបានម្តង រយៈពេល ៥ នាទី។")),
-        button(t("Fetch from GDI", "ទាញទិន្នន័យពី GDI"), "fetch"));
+        h("p", null, t("FirstSteps gives you a 5-minute, one-use token. MOI releases only what the parent approved.", "FirstSteps ផ្តល់សិទ្ធិប្រើបានម្តង រយៈពេល ៥ នាទី។")),
+        button(t("Fetch from MOI", "ទាញទិន្នន័យពី MOI"), "fetch"));
     case "missing":
       return box(h("p", null, t("Waiting for the parent to send the missing document.", "កំពុងរង់ចាំឯកសារពីឪពុកម្តាយ។")));
     case "review": {
@@ -615,7 +628,7 @@ function officerAction(item) {
         h("p", null, t("Ask the parent for pickup code ", "សូមសួរលេខកូដ "), h("b", null, item.pickup_code), t(" and check their ID.", " និងពិនិត្យអត្តសញ្ញាណ។")),
         button(t("Confirm collection", "បញ្ជាក់ការប្រគល់"), "collect"));
     case "rejected":
-      return h("div", { class: "actionbox refused" }, h("h3", null, t("GDI released nothing", "GDI មិនបានផ្តល់ទិន្នន័យ")),
+      return h("div", { class: "actionbox refused" }, h("h3", null, t("MOI released nothing", "MOI មិនបានផ្តល់ទិន្នន័យ")),
         h("p", null, t("The birth notice could not be verified for this parent.", "មិនអាចផ្ទៀងផ្ទាត់លិខិតជូនដំណឹងកំណើតបានទេ។")),
         h("p", null, t("Ask the parent to check the tracking number and send a new request.", "សូមឱ្យឪពុកម្តាយពិនិត្យលេខតាមដាន ហើយដាក់សំណើថ្មី។")));
     default:
@@ -632,13 +645,13 @@ function officerDetail(item) {
   };
   const replay = item.can_replay && item.data && h("div", { class: "demo-box replay" },
     h("h3", null, icon("flask", 16), t("Security test: replay attack", "សាកល្បងសុវត្ថិភាព")),
-    h("p", null, t("Send the same token to GDI a second time.", "ផ្ញើសិទ្ធិដដែលទៅ GDI ម្តងទៀត។")),
+    h("p", null, t("Send the same token to MOI a second time.", "ផ្ញើសិទ្ធិដដែលទៅ MOI ម្តងទៀត។")),
     h("button", { class: "secondary", "data-action": "replay", disabled: state.busy, onclick: () => run(async () => { await api("POST", `/commune/cases/${item.request_id}/replay`); }) },
       t("Replay used token", "ប្រើសិទ្ធិម្តងទៀត")),
     item.replay && h("p", { class: item.replay.refused ? "refused-line" : "error", role: "status" },
       item.replay.refused
-        ? t("GDI refused: ", "GDI បានបដិសេធ៖ ") + tr(ERRORS[item.replay.code] || ERRORS.forbidden)
-        : "GDI accepted the replay. This is a bug."));
+        ? t("MOI refused: ", "MOI បានបដិសេធ៖ ") + tr(ERRORS[item.replay.code] || ERRORS.forbidden)
+        : "MOI accepted the replay. This is a bug."));
   return [
     h("div", { class: "case-top" }, badge(item.status), sim(t("Mock commune system", "ប្រព័ន្ធឃុំគំរូ")),
       h("small", null, item.tracking_numbers.join(", "))),

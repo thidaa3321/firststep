@@ -1,7 +1,8 @@
-"""MOCK of a commune civil registration system. Synthetic data only.
+"""MOCK of a commune civil registration office.
 
-Holds only GDI's PUBLIC key, so it can check GDI's replies but cannot create a
-consent token or a GDI reply.
+Holds only MoI's PUBLIC key, so it can check MoI's replies but cannot create a
+consent token or a MoI reply. The duplicate check reads MoI birth records from the
+organisers' CamDX sandbox, plus the certificates issued during this demo.
 """
 import secrets
 import threading
@@ -10,7 +11,7 @@ import jwt
 from fastapi import APIRouter, File, Form, Request, Response, UploadFile
 from pydantic import BaseModel
 
-from app import camdx, config, signing
+from app import camdx, config, sandbox, signing
 from app.common import (ApiError, Strict, now, now_iso, require_app_header,
                         require_demo_mode, same_secret)
 
@@ -19,11 +20,11 @@ router = APIRouter(prefix="/commune")
 COOKIE = "officer_session"
 OPEN_STATES = {"received", "checked", "review", "missing"}
 
-_gdi_public_key = signing.load_key("gdi_public.pem")
+_moi_public_key = signing.load_key("moi_public.pem")
 _lock = threading.RLock()  # one officer action at a time
 
 _cases: dict = {}
-_certificates: list = []
+_certificates: list = []  # issued during this demo; the sandbox is read-only
 _officers: dict = {}
 _accepted_replies: set = set()
 
@@ -32,7 +33,7 @@ def reset() -> None:
     with _lock:
         _cases.clear()
         _officers.clear()
-        _certificates[:] = config.load_json("issued.json")["certificates"]
+        _certificates.clear()
 
 
 reset()
@@ -186,6 +187,19 @@ def view_upload(request_id: str, index: int, request: Request):
         "Content-Disposition": f'attachment; filename="document-{index + 1}.{upload["name"].rsplit(".", 1)[-1]}"'})
 
 
+def _registered_in_moi(number: str, member: str) -> dict | None:
+    """A birth already registered in MoI civil records for this birth notice."""
+    records = sandbox.get_list("/moi/open-api/v1/civil-records", caller=member,
+                               label="MOI: is this birth already registered?",
+                               params={"record_type": "BIRTH", "birth_notice_id": number})
+    for record in records:
+        if record.get("birth_notice_id") == number and record.get("status") in ("REGISTERED", "CORRECTED"):
+            area = record.get("registration_area_id")
+            return {"tracking": number, "certificate_no": record.get("certificate_ref"),
+                    "commune": config.COMMUNE_OF_AREA.get(area, area)}
+    return None
+
+
 @router.post("/cases/{request_id}/duplicate-check")
 def duplicate_check(request_id: str, request: Request):
     with _lock:
@@ -194,7 +208,8 @@ def duplicate_check(request_id: str, request: Request):
             raise ApiError(409, "out_of_date")
         results = []
         for number in case["tracking_numbers"]:
-            issued = next((c for c in _certificates if c["tracking"] == number), None)
+            issued = (next((c for c in _certificates if c["tracking"] == number), None)
+                      or _registered_in_moi(number, _member(case)))
             earlier = next((c for c in _cases.values()
                             if c["order"] < case["order"] and number in c["tracking_numbers"]
                             and c["status"] in OPEN_STATES), None)
@@ -216,7 +231,7 @@ def duplicate_check(request_id: str, request: Request):
 
 
 @router.post("/cases/{request_id}/fetch")
-def fetch_from_gdi(request_id: str, request: Request):
+def fetch_from_moi(request_id: str, request: Request):
     with _lock:
         case = _case(request_id, _officer(request, write=True))
         if case["status"] != "checked":
@@ -230,8 +245,8 @@ def fetch_from_gdi(request_id: str, request: Request):
             raise ApiError(asked.status_code, camdx.error_code(asked))
         token = asked.json()["consent_token"]
 
-        released = camdx.call(member, "gdi", "POST", "/gdi/release",
-                              label="Request data from GDI",
+        released = camdx.call(member, "moi", "POST", "/moi/release",
+                              label="Request data from MOI",
                               json={"request_id": request_id, "consent_token": token})
         case["used_token"] = token
         if released.status_code != 200:
@@ -242,10 +257,10 @@ def fetch_from_gdi(request_id: str, request: Request):
                 return _view(case)
             raise ApiError(released.status_code, code)
 
-        # Trust the reply only if GDI signed it, for us, about this case, just now.
+        # Trust the reply only if MoI signed it, for us, about this case, just now.
         try:
-            reply = signing.verify(released.json()["reply"], _gdi_public_key,
-                                   kind="gdi-reply", audience=member)
+            reply = signing.verify(released.json()["reply"], _moi_public_key,
+                                   kind="moi-reply", audience=member)
         except jwt.InvalidTokenError:
             raise ApiError(502, "reply_invalid") from None
         if (reply["sub"] != request_id or reply["iat"] < now() - config.TOKEN_SECONDS
@@ -261,13 +276,13 @@ def fetch_from_gdi(request_id: str, request: Request):
 
 @router.post("/cases/{request_id}/replay")
 def replay(request_id: str, request: Request):
-    """Security demo: send the already used token to GDI again."""
+    """Security demo: send the already used token to MoI again."""
     require_demo_mode()
     with _lock:
         case = _case(request_id, _officer(request, write=True))
         if not case["used_token"]:
             raise ApiError(409, "out_of_date")
-        again = camdx.call(_member(case), "gdi", "POST", "/gdi/release",
+        again = camdx.call(_member(case), "moi", "POST", "/moi/release",
                            label="REPLAY of a used token",
                            json={"request_id": request_id, "consent_token": case["used_token"]})
         case["replay"] = {

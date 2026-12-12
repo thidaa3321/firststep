@@ -15,11 +15,18 @@ def _free_port():
         return s.getsockname()[1]
 
 
-PORT = _free_port()
+PORT, SANDBOX_PORT = _free_port(), _free_port()
 BASE = f"http://127.0.0.1:{PORT}"
+SANDBOX = f"http://127.0.0.1:{SANDBOX_PORT}"
 os.environ["FIRSTSTEPS_BASE_URL"] = BASE
+# The tests use a local stand-in for the CamDX sandbox, never the real one.
+os.environ["CAMDX_SANDBOX_URL"] = SANDBOX
 
 import uvicorn  # noqa: E402
+
+from tests import fake_sandbox  # noqa: E402
+
+os.environ["CAMDX_TOKEN"] = fake_sandbox.TOKEN
 
 from app import camdx, config, signing  # noqa: E402
 from app.main import app  # noqa: E402
@@ -28,18 +35,25 @@ PDF = b"%PDF-1.4\n% sample marriage certificate\n"
 APP = {"x-requested-with": "firststeps"}
 
 
-@pytest.fixture(scope="session", autouse=True)
-def server():
-    instance = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=PORT, log_level="warning"))
+def _start(application, port):
+    instance = uvicorn.Server(uvicorn.Config(application, host="127.0.0.1", port=port,
+                                             log_level="warning"))
     thread = threading.Thread(target=instance.run, daemon=True)
     thread.start()
     for _ in range(100):
         if instance.started:
             break
         time.sleep(0.05)
+    return instance, thread
+
+
+@pytest.fixture(scope="session", autouse=True)
+def server():
+    running = [_start(fake_sandbox.app, SANDBOX_PORT), _start(app, PORT)]
     yield
-    instance.should_exit = True
-    thread.join(timeout=5)
+    for instance, thread in running:
+        instance.should_exit = True
+        thread.join(timeout=5)
 
 
 @pytest.fixture(autouse=True)
@@ -72,7 +86,11 @@ def officer(commune="tonle-bassac"):
     return User("/commune/demo-login", {"commune": commune})
 
 
-DARA, SOPHEA, MALY = "KH-SIM-0001", "KH-SIM-0003", "KH-SIM-0005"
+# Sandbox people (organiser data). Kosal's child BIRTH-NOTICE-0007 is not registered yet;
+# Socheata's child BIRTH-NOTICE-0001 already has a MoI birth record.
+KOSAL, SOCHEATA = "PERSON-0007", "PERSON-0001"
+BOPHA, NARITH = "BIRTH-NOTICE-0007", "BIRTH-NOTICE-0001"
+MADE_UP = "BIRTH-NOTICE-9999"
 
 
 def new_request(user, tracking, commune="tonle-bassac"):
@@ -94,30 +112,30 @@ def status_of(user, request_id):
     return user.get(f"/api/requests/{request_id}").json()
 
 
+def sandbox_calls():
+    return [e for e in camdx.log_entries() if e["to"] == "camdx-sandbox"]
+
+
 # ------------------------------------------------------------- demo stories
 
-def test_complete_family_gets_certificate():
-    mum, clerk = parent(MALY), officer()
-    rid = checked(mum, clerk, ["BN-260301"])
-    case = clerk.post(f"/commune/cases/{rid}/fetch").json()
-    assert case["status"] == "review" and case["gaps"] == []
-    assert case["data"]["children"][0]["child_name"] == "Kim Bopha"
-    assert case["data"]["marriage"]["certificate_no"] == "SIM-M-2022-0118"
-    assert clerk.post(f"/commune/cases/{rid}/issue").json()["status"] == "ready"
-    seen = status_of(mum, rid)
-    assert seen["status"] == "ready" and len(seen["pickup_code"]) == 6
-    assert clerk.post(f"/commune/cases/{rid}/collect").json()["status"] == "collected"
-    assert [e["code"] for e in status_of(mum, rid)["events"]] == [
-        "received", "checked", "review", "ready", "collected"]
-
-
-def test_twins_with_missing_marriage_certificate():
-    dad, clerk = parent(DARA), officer()
-    rid = checked(dad, clerk, ["BN-260201", "BN-260202"])
+def test_kosal_gets_certificate_after_sending_marriage_certificate():
+    dad, clerk = parent(KOSAL), officer()
+    rid = checked(dad, clerk, [BOPHA])
     case = clerk.post(f"/commune/cases/{rid}/fetch").json()
     assert case["status"] == "missing"
     assert [g["code"] for g in case["gaps"]] == ["marriage_certificate"]
-    assert len(case["data"]["children"]) == 2
+    child = case["data"]["children"][0]
+    # From the sandbox:
+    assert (child["child_name"], child["sex"], child["date_of_birth"]) == ("OUK Bopha", "Female", "2026-11-20")
+    # Added by the team, and marked so:
+    assert child["time_of_birth"] == "07:40"
+    assert set(child["added_by_team"]) == {"time_of_birth", "place_of_birth", "birth_weight_g"}
+    mother, father = case["data"]["parents"]
+    assert (father["role"], father["name"], father["id_number"], father["source"]) == (
+        "father", "OUK Kosal", "DOC-0007", "moi")
+    assert set(father["added_by_team"]) == {"nationality", "address"}
+    assert (mother["role"], mother["name"], mother["source"]) == ("mother", "CHEA Sophary", "team")
+    assert "marriage" not in case["data"]
     assert status_of(dad, rid)["missing_items"] == ["marriage_certificate"]
     # Cannot issue before the document arrives and is reviewed.
     assert clerk.post(f"/commune/cases/{rid}/issue").status_code == 409
@@ -130,12 +148,32 @@ def test_twins_with_missing_marriage_certificate():
     document = clerk.get(f"/commune/cases/{rid}/uploads/0")
     assert document.content == PDF and "attachment" in document.headers["content-disposition"]
     issued = clerk.post(f"/commune/cases/{rid}/issue").json()
-    assert issued["status"] == "ready" and len(issued["certificates"]) == 2
+    assert issued["status"] == "ready" and len(issued["certificates"]) == 1
+    assert len(status_of(dad, rid)["pickup_code"]) == 6
+    assert clerk.post(f"/commune/cases/{rid}/collect").json()["status"] == "collected"
+    assert [e["code"] for e in status_of(dad, rid)["events"]] == [
+        "received", "checked", "missing", "uploaded", "accepted", "ready", "collected"]
+
+
+def test_moi_data_really_comes_through_the_sandbox():
+    dad, clerk = parent(KOSAL), officer()
+    rid = checked(dad, clerk, [BOPHA])
+    clerk.post(f"/commune/cases/{rid}/fetch")
+    paths = [e["path"] for e in sandbox_calls()]
+    assert paths == [
+        "/moi/open-api/v1/civil-records?record_type=BIRTH&birth_notice_id=BIRTH-NOTICE-••••&limit=100",
+        "/moi/open-api/v1/people/PERSON-••••/birth-notices?limit=100",
+        "/moi/open-api/v1/people/PERSON-••••",
+        "/moi/open-api/v1/people/PERSON-••••",
+        "/moi/open-api/v1/people/PERSON-••••/identity-documents?limit=100",
+        "/moi/open-api/v1/people/PERSON-••••/civil-records?limit=100",
+    ]
+    assert all(e["ok"] and e["sent"] == {"auth": "Bearer •••"} for e in sandbox_calls())
 
 
 def test_officer_can_send_a_document_back():
-    dad, clerk = parent(DARA), officer()
-    rid = checked(dad, clerk, ["BN-260201"])
+    dad, clerk = parent(KOSAL), officer()
+    rid = checked(dad, clerk, [BOPHA])
     clerk.post(f"/commune/cases/{rid}/fetch")
     upload = {"data": {"item": "marriage_certificate"},
               "files": {"file": ("a.pdf", PDF, "application/pdf")}}
@@ -147,43 +185,82 @@ def test_officer_can_send_a_document_back():
     assert clerk.post(f"/commune/cases/{rid}/issue").status_code == 200
 
 
-def test_already_certified_child_is_caught():
-    mum, clerk = parent(SOPHEA), officer()
-    rid = new_request(mum, ["BN-260101"])
+def test_child_registered_in_moi_is_caught():
+    mum, clerk = parent(SOCHEATA), officer()
+    rid = new_request(mum, [NARITH])
     case = clerk.post(f"/commune/cases/{rid}/duplicate-check").json()
     assert case["status"] == "duplicate"
     assert case["registry_check"]["results"][0] == {
-        "tracking": "BN-260101", "outcome": "issued", "commune": "bkk3"}
+        "tracking": NARITH, "outcome": "issued", "commune": "tonle-bassac"}
     assert status_of(mum, rid)["status"] == "duplicate"
     assert clerk.post(f"/commune/cases/{rid}/fetch").status_code == 409
 
 
+def test_certificate_issued_in_the_demo_is_caught_next_time():
+    test_officer_can_send_a_document_back()
+    dad = parent(KOSAL)
+    rid = new_request(dad, [BOPHA], "bkk1")
+    assert officer("bkk1").post(f"/commune/cases/{rid}/duplicate-check").json()["status"] == "duplicate"
+
+
 def test_same_child_requested_at_two_communes():
-    mum = parent(MALY)
-    new_request(mum, ["BN-260301"], "bkk1")
-    second = new_request(mum, ["BN-260301"], "bkk2")
+    dad = parent(KOSAL)
+    new_request(dad, [BOPHA], "bkk1")
+    second = new_request(dad, [BOPHA], "bkk2")
     result = officer("bkk2").post(f"/commune/cases/{second}/duplicate-check").json()
     assert result["status"] == "conflict"
 
 
-@pytest.mark.parametrize("number", ["BN-260401", "BN-999999"])
-def test_not_your_child_and_unknown_number_look_the_same(number):
-    mum, clerk = parent(MALY), officer()
-    rid = checked(mum, clerk, [number])
+@pytest.mark.parametrize("who,number", [(SOCHEATA, BOPHA), (KOSAL, MADE_UP)])
+def test_not_your_child_and_unknown_number_look_the_same(who, number):
+    user, clerk = parent(who), officer()
+    rid = checked(user, clerk, [number])
     case = clerk.post(f"/commune/cases/{rid}/fetch").json()
     assert case["status"] == "rejected" and case["data"] is None
-    seen = status_of(mum, rid)
+    seen = status_of(user, rid)
     assert seen["status"] == "rejected" and seen["released"] is False
-    last = camdx.log_entries()
-    refusal = [e for e in last if e["path"] == "/gdi/release"][-1]
+    refusal = [e for e in camdx.log_entries() if e["path"] == "/moi/release"][-1]
     assert refusal["status"] == 404 and refusal["received"] == {"code": "notice_not_verified"}
 
 
 def test_one_foreign_child_blocks_the_whole_release():
-    mum, clerk = parent(MALY), officer()
-    rid = checked(mum, clerk, ["BN-260301", "BN-260401"])
+    dad, clerk = parent(KOSAL), officer()
+    rid = checked(dad, clerk, [BOPHA, MADE_UP])
     case = clerk.post(f"/commune/cases/{rid}/fetch").json()
     assert case["status"] == "rejected" and case["data"] is None
+
+
+# ------------------------------------------------------------- the sandbox fails closed
+
+def test_sandbox_down_releases_nothing(monkeypatch):
+    dad, clerk = parent(KOSAL), officer()
+    rid = checked(dad, clerk, [BOPHA])
+    monkeypatch.setattr(config, "SANDBOX_URL", f"http://127.0.0.1:{_free_port()}")
+    response = clerk.post(f"/commune/cases/{rid}/fetch")
+    assert response.status_code == 502 and response.json() == {"code": "moi_unavailable"}
+    assert clerk.get(f"/commune/cases/{rid}").json()["data"] is None
+    assert status_of(dad, rid)["released"] is False
+    # Once the sandbox is back, the officer can try again with a new token.
+    monkeypatch.undo()
+    assert clerk.post(f"/commune/cases/{rid}/fetch").json()["status"] == "missing"
+
+
+def test_sandbox_down_blocks_the_duplicate_check(monkeypatch):
+    dad, clerk = parent(KOSAL), officer()
+    rid = new_request(dad, [BOPHA])
+    monkeypatch.setattr(config, "SANDBOX_URL", f"http://127.0.0.1:{_free_port()}")
+    response = clerk.post(f"/commune/cases/{rid}/duplicate-check")
+    assert response.json() == {"code": "moi_unavailable"}
+    assert status_of(dad, rid)["status"] == "received"
+
+
+def test_wrong_sandbox_token_releases_nothing(monkeypatch):
+    dad, clerk = parent(KOSAL), officer()
+    rid = checked(dad, clerk, [BOPHA])
+    monkeypatch.setattr(config, "SANDBOX_TOKEN", "wrong")
+    assert clerk.post(f"/commune/cases/{rid}/fetch").json() == {"code": "moi_access_refused"}
+    monkeypatch.setattr(config, "SANDBOX_TOKEN", "")
+    assert clerk.post(f"/commune/cases/{rid}/fetch").json() == {"code": "moi_not_configured"}
 
 
 # ------------------------------------------------------------- token security
@@ -196,13 +273,13 @@ def get_token(rid, commune="tonle-bassac"):
 
 
 def release(rid, token, commune="tonle-bassac"):
-    return camdx.call(f"commune:{commune}", "gdi", "POST", "/gdi/release", label="test",
+    return camdx.call(f"commune:{commune}", "moi", "POST", "/moi/release", label="test",
                       json={"request_id": rid, "consent_token": token})
 
 
 def test_replayed_token_is_refused():
-    mum, clerk = parent(MALY), officer()
-    rid = checked(mum, clerk, ["BN-260301"])
+    dad, clerk = parent(KOSAL), officer()
+    rid = checked(dad, clerk, [BOPHA])
     clerk.post(f"/commune/cases/{rid}/fetch")
     case = clerk.post(f"/commune/cases/{rid}/replay").json()
     assert case["replay"] == {"at": case["replay"]["at"], "refused": True,
@@ -215,27 +292,27 @@ def test_replayed_token_is_refused():
 
 
 def test_token_cannot_be_changed():
-    rid = checked(parent(MALY), officer(), ["BN-260301"])
+    rid = checked(parent(KOSAL), officer(), [BOPHA])
     head, body, signature = get_token(rid).split(".")
     import base64
     claims = json.loads(base64.urlsafe_b64decode(body + "=="))
-    claims["trk"] = ["BN-260401"]  # the commune tries to add someone else's child
+    claims["trk"] = [NARITH]  # the commune tries to add someone else's child
     forged = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
     assert release(rid, f"{head}.{forged}.{signature}").json() == {"code": "token_invalid"}
 
 
 def test_token_signed_by_the_wrong_key_or_unsigned_is_refused():
-    rid = checked(parent(MALY), officer(), ["BN-260301"])
+    rid = checked(parent(KOSAL), officer(), [BOPHA])
     import jwt
     claims = jwt.decode(get_token(rid), options={"verify_signature": False})
-    wrong_key = signing.sign(claims, signing.load_key("gdi_private.pem"))
+    wrong_key = signing.sign(claims, signing.load_key("moi_private.pem"))
     assert release(rid, wrong_key).status_code == 401
     unsigned = jwt.encode(claims, None, algorithm="none")
     assert release(rid, unsigned).status_code == 401
 
 
 def test_expired_token_is_refused():
-    rid = checked(parent(MALY), officer(), ["BN-260301"])
+    rid = checked(parent(KOSAL), officer(), [BOPHA])
     import jwt
     claims = jwt.decode(get_token(rid), options={"verify_signature": False})
     claims.update(iat=claims["iat"] - 900, exp=claims["exp"] - 900)
@@ -244,42 +321,42 @@ def test_expired_token_is_refused():
 
 
 def test_token_only_works_for_its_own_commune_and_request():
-    rid = checked(parent(MALY), officer(), ["BN-260301"])
+    rid = checked(parent(KOSAL), officer(), [BOPHA])
     token = get_token(rid)
     assert release(rid, token, "bkk1").json() == {"code": "wrong_caller"}
     assert release("0" * 32, token).json() == {"code": "request_mismatch"}
 
 
 def test_other_commune_cannot_get_a_token():
-    rid = checked(parent(MALY), officer(), ["BN-260301"])
+    rid = checked(parent(KOSAL), officer(), [BOPHA])
     response = camdx.call("commune:bkk1", "firststeps", "POST",
                           f"/api/requests/{rid}/consent-token", label="test", json={})
     assert response.status_code == 404
 
 
 def test_no_token_before_duplicate_check_or_after_withdrawal():
-    mum, clerk = parent(MALY), officer()
-    rid = new_request(mum, ["BN-260301"])
+    dad, clerk = parent(KOSAL), officer()
+    rid = new_request(dad, [BOPHA])
     path = f"/api/requests/{rid}/consent-token"
     early = camdx.call("commune:tonle-bassac", "firststeps", "POST", path, label="test", json={})
     assert early.status_code == 409
-    assert mum.post(f"/api/requests/{rid}/withdraw").json()["status"] == "withdrawn"
+    assert dad.post(f"/api/requests/{rid}/withdraw").json()["status"] == "withdrawn"
     late = camdx.call("commune:tonle-bassac", "firststeps", "POST", path, label="test", json={})
     assert late.json() == {"code": "withdrawn"}
     assert clerk.get(f"/commune/cases/{rid}").json()["status"] == "withdrawn"
 
 
 def test_cannot_withdraw_after_release():
-    mum, clerk = parent(MALY), officer()
-    rid = checked(mum, clerk, ["BN-260301"])
+    dad, clerk = parent(KOSAL), officer()
+    rid = checked(dad, clerk, [BOPHA])
     clerk.post(f"/commune/cases/{rid}/fetch")
-    assert mum.post(f"/api/requests/{rid}/withdraw").status_code == 409
+    assert dad.post(f"/api/requests/{rid}/withdraw").status_code == 409
 
 
 # ------------------------------------------------------------- access control
 
 @pytest.mark.parametrize("path,body", [
-    ("/gdi/release", {"request_id": "a", "consent_token": "b"}),
+    ("/moi/release", {"request_id": "a", "consent_token": "b"}),
     ("/commune/cases", {"request_id": "a", "reference": "x", "tracking_numbers": [], "commune": "bkk1"}),
     ("/api/requests/abc/consent-token", {}),
     ("/api/requests/abc/status", {"status": "ready"}),
@@ -292,15 +369,15 @@ def test_browser_cannot_pretend_to_be_an_institution(path, body):
 
 
 def test_parent_sees_only_their_own_requests():
-    rid = new_request(parent(MALY), ["BN-260301"])
-    stranger = parent(DARA)
+    rid = new_request(parent(KOSAL), [BOPHA])
+    stranger = parent(SOCHEATA)
     assert stranger.get(f"/api/requests/{rid}").status_code == 404
     assert stranger.get("/api/requests").json() == []
     assert stranger.post(f"/api/requests/{rid}/withdraw").status_code == 404
 
 
 def test_officer_sees_only_their_commune():
-    rid = new_request(parent(MALY), ["BN-260301"])
+    rid = new_request(parent(KOSAL), [BOPHA])
     other = officer("bkk1")
     assert other.get("/commune/cases").json() == []
     assert other.get(f"/commune/cases/{rid}").status_code == 404
@@ -312,64 +389,69 @@ def test_no_session_no_data():
 
 
 def test_writes_need_the_csrf_token():
-    mum = parent(MALY)
-    del mum.headers["x-csrf-token"]
-    response = mum.post("/api/requests", json={
-        "tracking_numbers": ["BN-260301"], "commune_id": "tonle-bassac", "approved": True})
+    dad = parent(KOSAL)
+    del dad.headers["x-csrf-token"]
+    response = dad.post("/api/requests", json={
+        "tracking_numbers": [BOPHA], "commune_id": "tonle-bassac", "approved": True})
     assert response.status_code == 403
 
 
 def test_session_cookie_is_locked_down():
-    cookie = parent(MALY).set_cookie
+    cookie = parent(KOSAL).set_cookie
     assert "httponly" in cookie and "secure" in cookie and "samesite=strict" in cookie
 
 
+FAMILY_DATA = ("OUK Bopha", "DOC-0007", "CHEA Sophary", "TEAM-DOC-0001", "1986-01-01")
+
+
 def test_parent_never_receives_family_data():
-    dad, clerk = parent(DARA), officer()
-    rid = checked(dad, clerk, ["BN-260201"])
+    dad, clerk = parent(KOSAL), officer()
+    rid = checked(dad, clerk, [BOPHA])
     clerk.post(f"/commune/cases/{rid}/fetch")
     shown = dad.get("/api/requests").text
-    for secret in ("Sok Sophanna", "SIM-110000001", "SIM-110000002", "Nuon Pisey"):
+    for secret in FAMILY_DATA:
         assert secret not in shown
 
 
 def test_exchange_log_holds_no_family_data():
-    dad, clerk = parent(DARA), officer()
-    rid = checked(dad, clerk, ["BN-260201", "BN-260202"])
+    dad, clerk = parent(KOSAL), officer()
+    rid = checked(dad, clerk, [BOPHA])
     clerk.post(f"/commune/cases/{rid}/fetch")
-    text = json.dumps(httpx.get(f"{BASE}/api/camdx-log").json())
-    for secret in ("BN-260201", "KH-SIM-0001", "Sok Sophanna", "SIM-110000001", "Nuon Pisey"):
+    text = json.dumps(httpx.get(f"{BASE}/api/camdx-log").json(), ensure_ascii=False)
+    for secret in FAMILY_DATA + (BOPHA, KOSAL, "PERSON-0060", fake_sandbox.TOKEN):
         assert secret not in text
-    assert "/gdi/release" in text
+    assert "/moi/release" in text and "camdx-sandbox" in text
 
 
 # ------------------------------------------------------------- input checks
 
 @pytest.mark.parametrize("body", [
     {"tracking_numbers": [], "commune_id": "bkk1", "approved": True},
-    {"tracking_numbers": ["BN-260301"] * 2, "commune_id": "bkk1", "approved": True},
-    {"tracking_numbers": [f"BN-26030{i}" for i in range(5)], "commune_id": "bkk1", "approved": True},
+    {"tracking_numbers": [BOPHA] * 2, "commune_id": "bkk1", "approved": True},
+    {"tracking_numbers": [f"BIRTH-NOTICE-000{i}" for i in range(5)], "commune_id": "bkk1", "approved": True},
     {"tracking_numbers": ["<script>"], "commune_id": "bkk1", "approved": True},
-    {"tracking_numbers": ["BN-260301"], "commune_id": "nowhere", "approved": True},
-    {"tracking_numbers": ["BN-260301"], "commune_id": "bkk1", "approved": False},
-    {"tracking_numbers": ["BN-260301"], "commune_id": "bkk1", "approved": True, "extra": 1},
+    {"tracking_numbers": ["BIRTH-NOTICE-7"], "commune_id": "bkk1", "approved": True},
+    {"tracking_numbers": ["PERSON-0007"], "commune_id": "bkk1", "approved": True},
+    {"tracking_numbers": [BOPHA], "commune_id": "nowhere", "approved": True},
+    {"tracking_numbers": [BOPHA], "commune_id": "bkk1", "approved": False},
+    {"tracking_numbers": [BOPHA], "commune_id": "bkk1", "approved": True, "extra": 1},
 ])
 def test_bad_requests_are_rejected(body):
-    assert parent(MALY).post("/api/requests", json=body).status_code == 422
+    assert parent(KOSAL).post("/api/requests", json=body).status_code == 422
 
 
 def test_same_child_cannot_be_requested_twice_at_one_commune():
-    mum = parent(MALY)
-    new_request(mum, ["BN-260301"])
-    response = mum.post("/api/requests", json={
-        "tracking_numbers": ["BN-260301"], "commune_id": "tonle-bassac", "approved": True})
+    dad = parent(KOSAL)
+    new_request(dad, [BOPHA])
+    response = dad.post("/api/requests", json={
+        "tracking_numbers": [BOPHA], "commune_id": "tonle-bassac", "approved": True})
     assert response.json() == {"code": "already_open"}
 
 
 @pytest.mark.parametrize("content", [b"", b"MZ not a pdf", b"%PDF-" + b"0" * (5 * 1024 * 1024)])
 def test_bad_uploads_are_rejected(content):
-    dad, clerk = parent(DARA), officer()
-    rid = checked(dad, clerk, ["BN-260201"])
+    dad, clerk = parent(KOSAL), officer()
+    rid = checked(dad, clerk, [BOPHA])
     clerk.post(f"/commune/cases/{rid}/fetch")
     response = dad.post(f"/api/requests/{rid}/uploads", data={"item": "marriage_certificate"},
                         files={"file": ("x.pdf", content, "application/pdf")})
@@ -390,4 +472,4 @@ def test_foreign_host_name_is_refused():
 def test_demo_runs_three_times_in_a_row():
     for _ in range(3):
         assert httpx.post(f"{BASE}/api/demo/reset", headers=APP).status_code == 204
-        test_twins_with_missing_marriage_certificate()
+        test_kosal_gets_certificate_after_sending_marriage_certificate()

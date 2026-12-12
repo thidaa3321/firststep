@@ -29,7 +29,10 @@
 .fields dd { margin: 0; }
 .source { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; border-radius: 20px; padding: 2px 9px; border: 1px solid; }
 .source.notice { color: #1c5d99; background: #e8f2fc; border-color: #b4d3f0; }
-.source.gdi { color: #4b3a99; background: #eeeafc; border-color: #cbc0f2; }
+.source.moi { color: #4b3a99; background: #eeeafc; border-color: #cbc0f2; }
+.source.team { color: #8a2d5c; background: #fbe8f1; border-color: #eab8d0; }
+.team-value sup { color: #8a2d5c; font-weight: 700; }
+.team-note { font-size: .8rem; color: #8a2d5c; background: #fbe8f1; border-radius: 8px; padding: 6px 10px; }
 .source.upload { color: #8a5300; background: #fff0d6; border-color: #efce8f; }
 .source.commune { color: #176448; background: #e2f1e6; border-color: #b3d9bf; }
 .demo-box.replay { margin-top: 16px; padding: 14px; }

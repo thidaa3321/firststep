@@ -1,12 +1,14 @@
 # FirstSteps
 
 **One approval, one birth certificate.** A parent approves once on their phone, the commune
-gets the data it needs from GDI through CamDX, and the parent visits once to collect.
+gets the data it needs from MOI through CamDX, and the parent visits once to collect.
 
 CamDX Hackathon 2026 · Loch Thida, Mao Sophanit, Thy Dayuth
 
-> Everything here runs on one laptop with **invented data**. CamDigiKey and CamDX are
-> **simulated**. The commune system and GDI are **mocks**. Nothing connects to a government system.
+> MOI data is read live from the **organisers' CamDX hackathon sandbox** (synthetic, read-only).
+> Where the sandbox holds nothing, the team added **mock data**, marked "added by team" on screen.
+> CamDigiKey and the exchange between FirstSteps and the commune are **simulated**. The commune
+> system is a **mock**. Nothing connects to a live government system.
 
 ## Run it
 
@@ -16,8 +18,12 @@ Needs Python (tested with 3.14). From this `mvp` folder:
 python -m venv .venv
 .venv\Scripts\activate           # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+copy .env.example .env           # macOS/Linux: cp .env.example .env
 python run.py
 ```
+
+Put the team's CamDX sandbox token in `.env` after `CAMDX_TOKEN=`. The file is git-ignored.
+Without a token the officer sees "No CamDX sandbox token is set" and nothing is released.
 
 Open **http://localhost:8000** (use Chrome or Edge).
 
@@ -29,7 +35,9 @@ Open **http://localhost:8000** (use Chrome or Edge).
 
 Restarting the server, or pressing **Reset demo**, starts again from nothing.
 
-Tests: `pip install -r requirements-dev.txt`, then `pytest`.
+Tests: `pip install -r requirements-dev.txt`, then `pytest`. They use a local stand-in for the
+sandbox (`tests/fake_sandbox.py`), so they need no token or network. `tests/test_live_sandbox.py`
+also checks the real sandbox when `.env` has the token.
 
 ## Data flow
 
@@ -40,30 +48,35 @@ flowchart LR
     FS -->|1. new case| C[Commune system<br/>MOCK]
     C -->|2. ask for token| FS
     FS -->|3. signed token: 5 minutes, one use| C
-    C -->|4. token| G[GDI registry<br/>MOCK]
+    C -->|4. token| G[MOI release point<br/>checks the token]
     G -->|5. signed data + what is missing| C
     C -->|6. status| FS
     FS -->|timeline, no family data| P
-    H[(Hospital birth notices<br/>SYNTHETIC)] --> G
-    R[(Parent and marriage records<br/>SYNTHETIC)] --> G
-    I[(Certificates already issued<br/>SYNTHETIC)] --> C
+    G -->|read: birth notices, people,<br/>ID documents, marriages| X[(CamDX sandbox, MOI routes<br/>ORGANISERS, synthetic)]
+    C -->|read: birth already registered?| X
+    S[(Gaps: mother, time and weight at birth,<br/>nationality, address<br/>TEAM MOCK DATA)] --> G
 ```
 
-Every arrow between FirstSteps, the commune and GDI is a real HTTP request through the
-simulated CamDX, shown live in the log.
+Arrows between FirstSteps, the commune and the MOI release point are real HTTP requests through
+our simulated CamDX. Arrows to the sandbox are real HTTPS calls to `https://sbh-api.tsc.gov.kh`
+with the team's bearer token. All of them appear live in the log, with ids and names masked.
 
 ## Real or simulated
 
 | Part | State |
 |---|---|
 | Web app, FirstSteps API | **Built** |
-| Ed25519 signed consent record, consent token and GDI reply | **Built** |
+| Ed25519 signed consent record, consent token and MOI reply | **Built** |
 | Token checks: signature, expiry, one use, right commune, parent matches child | **Built** and tested |
 | Sessions, access control, input and upload checks | **Built** and tested |
 | CamDigiKey login and PIN | Simulated. The sample PIN never leaves the browser |
-| CamDX | Simulated: real HTTP calls with an `X-Road-Client` header that a browser cannot forge |
-| Commune system, GDI registry | Mocks with their own keys |
-| Hospital sending birth notices | Planned. We seed the notices |
+| MOI data: birth notices, people, ID documents, birth and marriage records | **Live** from the organisers' CamDX sandbox, MOI routes only. Read-only, synthetic |
+| MOI data the sandbox does not hold | **Team mock data** (`data/moi_supplement.json`), marked on screen |
+| CamDX between FirstSteps and the commune | Simulated: real HTTP calls with an `X-Road-Client` header that a browser cannot forge. The sandbox has no route for this |
+| Commune system | Mock with its own keys |
+| MOI checking our consent token | Ours. The sandbox is read-only and cannot check consent |
+| Writing the new birth record back to MOI | Not possible: the sandbox is read-only. Certificates issued in the demo are kept by the commune mock |
+| Hospital sending birth notices | The sandbox's birth notices stand in for this |
 | HTTPS, rate limits, malware scan, officer passwords | Planned, needed before any pilot |
 
 The mocks run in the same program as FirstSteps. Each module loads only its own keys, but a
@@ -73,10 +86,11 @@ real deployment puts them on separate systems.
 
 | Key pair | Private key | Public key | Proves |
 |---|---|---|---|
-| FirstSteps | FirstSteps | GDI | The token came from FirstSteps and was not changed |
-| GDI | GDI | Commune | The reply came from GDI and was not changed |
+| FirstSteps | FirstSteps | MOI | The token came from FirstSteps and was not changed |
+| MOI | MOI | Commune | The reply came from MOI and was not changed |
 
-Keys are created on first run in `keys/` and are never committed.
+Keys are created on first run in `keys/` and are never committed. The CamDX sandbox token is in
+`.env` only, sent only to the sandbox, and never logged.
 
 ## Endpoints
 
@@ -87,7 +101,8 @@ Keys are created on first run in `keys/` and are never committed.
 | Parent | `POST /api/requests/{id}/withdraw`, `/uploads` | Withdraw; send a missing document |
 | Commune → FirstSteps | `POST /api/requests/{id}/consent-token`, `/status` | Get a token; report progress |
 | FirstSteps → commune | `POST /commune/cases`, `/commune/cases/{id}/uploads`, `/withdrawn` | Deliver a case |
-| Commune → GDI | `POST /gdi/release` | Exchange a token for data |
+| Commune → MOI | `POST /moi/release` | Exchange a token for data. MOI checks the token, then reads the CamDX sandbox |
+| MOI, commune → CamDX sandbox (organisers) | `GET /moi/open-api/v1/people/{id}`, `/people/{id}/birth-notices`, `/people/{id}/identity-documents`, `/people/{id}/civil-records`, `/civil-records?record_type=BIRTH&birth_notice_id=…` | Read-only MOI data, `Authorization: Bearer` team token |
 | Officer | `POST /commune/demo-login`, `GET /commune/cases` | Officer session and queue |
 | Officer | `POST /commune/cases/{id}/duplicate-check`, `fetch`, `review`, `issue`, `collect`, `replay` | Work a case |
 | Demo screen | `GET /api/camdx-log`, `POST /api/demo/reset` | Log and reset |
@@ -98,20 +113,26 @@ Keys are created on first run in `keys/` and are never committed.
 app/main.py         one server: pages, API, mocks
 app/firststeps.py   FirstSteps API: sessions, requests, consent, tokens
 app/camdx.py        simulated CamDX: HTTP client, caller proof, masked log
+app/sandbox.py      client for the organisers' CamDX sandbox (bearer token, fails closed)
 app/signing.py      Ed25519 signatures
 app/static/         the web app
-mocks/commune.py    commune mock (holds only GDI's public key)
-mocks/gdi.py        GDI mock (holds GDI private key, FirstSteps public key)
-data/               synthetic records
+mocks/commune.py    commune mock (holds only MOI's public key)
+mocks/moi.py        MOI release point: token check, then sandbox data plus team mock data
+data/               communes, demo personas, team mock data, copy of sandbox records for tests
 tests/              end-to-end tests, including the attacks that must fail
 docs/               data dictionary, demo script
 ```
 
 ## Datasets
 
-All records in `data/` were **created by the team** and are invented. Phone numbers start with
-`000`. Identifiers start with `SIM-`. No organiser-provided or external dataset is used.
-The birth notice fields follow the 2026 inter-ministerial Prakas on live birth notification.
+| Data | Who made it | Where |
+|---|---|---|
+| Birth notices, people, ID documents, birth and marriage records | **Organisers**: CamDX hackathon sandbox v1.0, synthetic | Read live from `https://sbh-api.tsc.gov.kh`, MOI routes |
+| Copy of a few of those records, for tests and the offline backup | **Organisers** (dataset v1.0 at sbh-wiki.tsc.gov.kh/datasets), converted to the API field names by the team | `data/sandbox_copy.json` |
+| Mother of `BIRTH-NOTICE-0007`, time and weight at birth, place name, nationality, address, commune ↔ area link | **Team**, invented. Ids start with `TEAM-` | `data/moi_supplement.json` |
+| Communes, demo personas | **Team**. Persona names are copied from the sandbox | `data/communes.json`, `data/personas.json` |
+
+The event mentor agreed that the team may add mock data where the sandbox has gaps (12 Dec).
 See [docs/DATA-DICTIONARY.md](docs/DATA-DICTIONARY.md).
 
 ## AI-generated and pre-existing work
@@ -120,7 +141,8 @@ See [docs/DATA-DICTIONARY.md](docs/DATA-DICTIONARY.md).
 |---|---|---|
 | Visual design prototype: layout, stylesheet (`prototype.css`), artwork (`stork.webp`), wording | AI-assisted (ChatGPT Sites) | Before the event |
 | Server, mocks, signing, tests, web app code, these documents | AI-generated with Claude Code, directed by the team | 11 Dec 2026, before the event |
-| Work during the event | _Fill in on 12–13 Dec_ | |
+| MOI data read live from the organisers' CamDX sandbox; team mock data for its gaps; GDI renamed MOI | AI-generated with Claude Code, directed by the team | 12 Dec 2026, during the event |
+| Other work during the event | _Fill in on 12–13 Dec_ | |
 
 Open-source libraries: FastAPI, Uvicorn, httpx, PyJWT, cryptography, python-multipart, segno.
 Fonts: DM Sans, Kantumruy Pro. Icon shapes from Lucide.

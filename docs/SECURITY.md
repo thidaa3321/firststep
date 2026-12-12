@@ -1,6 +1,6 @@
 # Security rules
 
-Security here is real. Only the outside systems (CamDigiKey, CamDX, GDI, hospital,
+Security here is real. Only the outside systems (CamDigiKey, CamDX, MOI, hospital,
 commune) are stand-ins. Our process, workflow and code are built as if they were not.
 
 ## 1. Workflow: every step is checked
@@ -15,10 +15,10 @@ commune) are stand-ins. Our process, workflow and code are built as if they were
 | Duplicate check | No certificate or earlier request, in any commune | commune | yes |
 | Token request | Caller is the named commune; not withdrawn; approval in date | FirstSteps | yes |
 | Token request | Commune not suspended | FirstSteps | no |
-| Data release | Token signature, audience, expiry, sender, one use; parent matches each child | GDI | yes |
-| Reply | GDI signature, same request ID, fresh, accepted once | commune | yes |
+| Data release | Token signature, audience, expiry, sender, one use; parent matches each child | MOI release point | yes |
+| Reply | MOI signature, same request ID, fresh, accepted once | commune | yes |
 | Upload | Listed item only; size; real file type; passed on, not kept | FirstSteps | yes |
-| Timeline | Parent sees only own requests; status only, never GDI data | FirstSteps | yes |
+| Timeline | Parent sees only own requests; status only, never MOI data | FirstSteps | yes |
 | Case close | Delete parent identity and tracking numbers; keep audit entries | FirstSteps | no |
 
 ## 2. Secure coding rules

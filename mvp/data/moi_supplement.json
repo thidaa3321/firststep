@@ -1,0 +1,29 @@
+{
+  "_notice": "MOCK DATA CREATED BY THE FIRSTSTEPS TEAM. Invented, no real people. Added on top of the organisers' CamDX sandbox only where the sandbox holds nothing. Every value from here is marked 'added by team' on screen. Agreed with the event mentor on 12 Dec 2026.",
+  "communes": {
+    "tonle-bassac": "GEO-AREA-0003"
+  },
+  "birth_notices": {
+    "BIRTH-NOTICE-0007": {
+      "time_of_birth": "07:40",
+      "birth_weight_g": 3150,
+      "place_of_birth": "Tonle Bassac community clinic (FACILITY-0001)",
+      "other_parent_id": "TEAM-PERSON-0001"
+    }
+  },
+  "people": {
+    "TEAM-PERSON-0001": {
+      "full_name": "CHEA Sophary",
+      "full_name_kh": "ជា សុផារី",
+      "dob": "1990-05-14",
+      "gender": "F",
+      "nationality": "Cambodian",
+      "id_number": "TEAM-DOC-0001",
+      "address": "Tonle Bassac, Phnom Penh"
+    },
+    "PERSON-0007": {
+      "nationality": "Cambodian",
+      "address": "Tonle Bassac, Phnom Penh"
+    }
+  }
+}

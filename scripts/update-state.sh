@@ -36,7 +36,7 @@ tool() { # name, command...
   echo "|---|---|---|"
   component "App: server, FirstSteps API" mvp/app
   component "App: web pages" mvp/app/static
-  component "App: commune and GDI mocks" mvp/mocks
+  component "App: commune mock and MOI release point" mvp/mocks
   component "App: tests" mvp/tests
   echo
   echo "## Git"

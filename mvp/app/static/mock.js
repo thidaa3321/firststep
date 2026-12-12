@@ -22,7 +22,7 @@ const MockApi = (() => {
   const fail = (code) => { throw { code }; };
   const now = () => new Date().toISOString();
   const random = () => Math.random().toString(16).slice(2, 8).toUpperCase();
-  const person = (ref) => D.parents.find((p) => p.ref === ref);
+  const person = (ref) => D.personas.find((p) => p.ref === ref);
 
   function log(state, from, to, label, path, status = 200, reply = null) {
     state.log.push({
@@ -47,17 +47,14 @@ const MockApi = (() => {
     replay: c.replay, can_replay: c.released,
   });
 
-  function fromGdi(c) {
-    const me = person(c.parent_ref);
+  /* Same answers as the server gives, worked out in advance by make_offline_data.py. */
+  function fromMoi(c) {
     const notices = c.tracking_numbers.map((n) => D.notices.find((x) => x.tracking === n));
-    if (notices.some((n) => !n || ![n.mother.name, n.father.name].includes(me.name))) return null;
+    if (notices.some((n) => !n || ![n.parent_id, n.guardian_id].includes(c.parent_ref))) return null;
     const first = notices[0];
-    const parents = ["mother", "father"].map((role) => ({ role, ...D.parents.find((p) => p.name === first[role].name) }));
-    const refs = parents.map((p) => p.ref);
-    const marriage = D.marriages.find((m) => m.parents.every((r) => refs.includes(r)));
     return {
-      data: { children: notices, parents, ...(marriage ? { marriage } : {}) },
-      gaps: marriage ? [] : [{ code: "marriage_certificate", label: "Marriage certificate", kh: "សំបុត្រអាពាហ៍ពិពាហ៍" }],
+      data: { ...first.data, children: notices.flatMap((n) => n.data.children || []) },
+      gaps: first.gaps,
     };
   }
 
@@ -82,14 +79,14 @@ const MockApi = (() => {
     } else if (action === "fetch") {
       if (c.status !== "checked") fail("out_of_date");
       log(state, me, "firststeps", "Ask FirstSteps for a consent token", `/api/requests/${c.id}/consent-token`);
-      const answer = fromGdi(c);
+      const answer = fromMoi(c);
       if (!answer) {
-        log(state, me, "gdi", "Request data from GDI", "/gdi/release", 404, { code: "notice_not_verified" });
+        log(state, me, "moi", "Request data from MOI", "/moi/release", 404, { code: "notice_not_verified" });
         tell("rejected");
         move(c, "rejected");
         return;
       }
-      log(state, me, "gdi", "Request data from GDI", "/gdi/release");
+      log(state, me, "moi", "Request data from MOI", "/moi/release");
       c.data = answer.data;
       c.gaps = answer.gaps;
       c.missing_items = answer.gaps.map((g) => g.code);
@@ -99,7 +96,7 @@ const MockApi = (() => {
       move(c, status);
     } else if (action === "replay") {
       c.replay = { at: now(), refused: true, code: "token_already_used" };
-      log(state, me, "gdi", "REPLAY of a used token", "/gdi/release", 409, { code: "token_already_used" });
+      log(state, me, "moi", "REPLAY of a used token", "/moi/release", 409, { code: "token_already_used" });
     } else if (action === "review") {
       c.uploads.forEach((u) => { if (u.state === "to_review") u.state = body.accept ? "accepted" : "rejected"; });
       if (body.accept) c.events.push({ code: "accepted", at: now() });
@@ -120,7 +117,7 @@ const MockApi = (() => {
   function handle(state, method, path, body) {
     const parts = path.split("/").filter(Boolean);
     if (path === "/api/config") return { communes: D.communes, demo: true, max_children: 4 };
-    if (path === "/api/demo/personas") return D.personas.map((p) => ({ ...p, name: person(p.ref).name, kh: person(p.ref).kh }));
+    if (path === "/api/demo/personas") return D.personas;
     if (path === "/api/camdx-log") return state.log;
     if (path === "/api/auth/demo-login") state.parent = body.parent_ref;
     if (path === "/api/auth/demo-login" || path === "/api/me") {

@@ -1,7 +1,7 @@
 # FirstSteps
 
 One approval, one birth certificate. A parent approves once on their phone, the
-commune office gets the parents' data from GDI through CamDX, and the parent
+commune office gets the parents' data from MOI through CamDX, and the parent
 visits once to collect the certificate.
 
 - **For:** CamDX Hackathon 2026 (Ministry of Economy and Finance, Techo Startup Center)
@@ -33,20 +33,23 @@ Keep answers short. Answer first.
 
 ## The app
 
-All code is in `mvp/`. One FastAPI server, plain HTML/JS web app, commune and GDI mocks
-beside it. Follows `FirstSteps_MVP_Build_Plan.pdf`. The first Docker/Next.js skeleton was
+All code is in `mvp/`. One FastAPI server, plain HTML/JS web app, commune mock and MOI
+release point beside it. MOI data comes live from the organisers' CamDX sandbox (D23). Follows `FirstSteps_MVP_Build_Plan.pdf`. The first Docker/Next.js skeleton was
 removed on 11 Dec (in git history up to `4fdf876`).
 
 ```
 Parent browser ── simulated CamDigiKey login
       │
       v
-FirstSteps ── simulated CamDX (real HTTP) ──> Commune mock ──> GDI mock
+FirstSteps ── simulated CamDX (real HTTP) ──> Commune mock ──> MOI release point
+                                                   │                  │
+                                                   └──> organisers' CamDX sandbox (MOI routes, bearer token)
+                                                                      + team mock data for its gaps
 ```
 
 Flow: parent enters tracking number(s) and approves → commune checks no
-certificate exists → commune gets a 5-minute token from FirstSteps → GDI verifies the
-token and parent-child match → GDI returns approved fields and gaps → parent
+certificate exists (MOI civil records) → commune gets a 5-minute token from FirstSteps →
+MOI release point verifies the token and parent-child match → returns approved fields and gaps → parent
 uploads only missing items → officer issues → parent collects.
 
 ## Conventions
@@ -56,13 +59,16 @@ uploads only missing items → officer issues → parent collects.
 - **Demo script:** `mvp/docs/DEMO-SCRIPT.md`
 - **Deploy:** laptop for now. A cloud VM needs HTTPS first.
 - **Secrets:** keys are generated into `mvp/keys/` on first run. Keys stay out of git.
+  The CamDX sandbox token lives only in `mvp/.env` (git-ignored). Never put it in chat, code or docs.
 - **Security:** real, not simulated. Follow `docs/SECURITY.md` for all code.
 - **Interfaces:** endpoint table in `mvp/README.md`. Change it before changing code.
-- **Test data:** invented families only, in `mvp/data/`.
+- **Test data:** organiser sandbox data, plus team mock data for its gaps in
+  `mvp/data/moi_supplement.json` (mentor agreed, 12 Dec). Label which is which everywhere.
 
 ## Forbidden
 
-- Connecting to live government systems.
+- Connecting to live government systems. (The organisers' CamDX hackathon sandbox is synthetic
+  and not live, so it is allowed.)
 - Storing family records in FirstSteps. Only identity reference, tracking IDs, status, audit metadata.
 - Sending or logging the parent's PIN, session or CamDigiKey credentials. Logs hold metadata only.
 - Releasing data on a used, expired or unverifiable token. Fail closed.

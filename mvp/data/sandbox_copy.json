@@ -1,0 +1,167 @@
+{
+ "_notice": "COPY of organiser records from the CamDX hackathon dataset v1.0 (sbh-wiki.tsc.gov.kh/datasets), converted to the API field names in openapi.json 0.4.0. Used ONLY by the tests and the offline backup page. The server always reads the live sandbox. Replace with live replies once the team token works.",
+ "people": [
+  {
+   "id": "PERSON-0001",
+   "full_name": "MAO Socheata",
+   "dob": "1980-01-01",
+   "gender": "F",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0001",
+   "last_name_kh": "ម៉ៅ",
+   "first_name_kh": "សុជាតា",
+   "last_name_en": "MAO",
+   "first_name_en": "Socheata",
+   "full_name_kh": "ម៉ៅ សុជាតា"
+  },
+  {
+   "id": "PERSON-0007",
+   "full_name": "OUK Kosal",
+   "dob": "1986-01-01",
+   "gender": "M",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0007",
+   "last_name_kh": "អ៊ុក",
+   "first_name_kh": "កុសល",
+   "last_name_en": "OUK",
+   "first_name_en": "Kosal",
+   "full_name_kh": "អ៊ុក កុសល"
+  },
+  {
+   "id": "PERSON-0025",
+   "full_name": "YIM Dara",
+   "dob": "1982-01-01",
+   "gender": "M",
+   "identity_status": "VERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "assigned_identity_ref": "ASSIGNED-ID-0025",
+   "last_name_kh": "យឹម",
+   "first_name_kh": "ដារ៉ា",
+   "last_name_en": "YIM",
+   "first_name_en": "Dara",
+   "full_name_kh": "យឹម ដារ៉ា"
+  },
+  {
+   "id": "PERSON-0054",
+   "full_name": "MAO Narith",
+   "dob": "2026-11-20",
+   "gender": "M",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0001",
+   "civil_registration_status": "REGISTERED",
+   "last_name_kh": "ម៉ៅ",
+   "first_name_kh": "ណារិទ្ធ",
+   "last_name_en": "MAO",
+   "first_name_en": "Narith",
+   "full_name_kh": "ម៉ៅ ណារិទ្ធ"
+  },
+  {
+   "id": "PERSON-0060",
+   "full_name": "OUK Bopha",
+   "dob": "2026-11-20",
+   "gender": "F",
+   "identity_status": "UNVERIFIED",
+   "source_owner_id": "ORGANIZATION-0003",
+   "civil_registration_status": "NOT_REGISTERED",
+   "last_name_kh": "អ៊ុក",
+   "first_name_kh": "បុប្ផា",
+   "last_name_en": "OUK",
+   "first_name_en": "Bopha",
+   "full_name_kh": "អ៊ុក បុប្ផា"
+  }
+ ],
+ "birth_notices": [
+  {
+   "area_id": "GEO-AREA-0003",
+   "birth_date": "2026-11-20",
+   "child_id": "PERSON-0054",
+   "facility_id": "FACILITY-0001",
+   "id": "BIRTH-NOTICE-0001",
+   "notice_date": "2026-11-20",
+   "parent_id": "PERSON-0001",
+   "source_owner_id": "ORGANIZATION-0003",
+   "status": "ACKNOWLEDGED"
+  },
+  {
+   "area_id": "GEO-AREA-0003",
+   "birth_date": "2026-11-20",
+   "child_id": "PERSON-0060",
+   "facility_id": "FACILITY-0001",
+   "id": "BIRTH-NOTICE-0007",
+   "notice_date": "2026-11-20",
+   "parent_id": "PERSON-0007",
+   "source_owner_id": "ORGANIZATION-0003",
+   "status": "REPORTED"
+  }
+ ],
+ "civil_records": [
+  {
+   "birth_notice_id": "BIRTH-NOTICE-0001",
+   "certificate_ref": "CERT-0001",
+   "id": "CIVIL-RECORD-0001",
+   "person_id": "PERSON-0054",
+   "record_type": "BIRTH",
+   "registered_on": "2026-11-25",
+   "registration_area_id": "GEO-AREA-0003",
+   "related_person_id": "PERSON-0001",
+   "source_owner_id": "ORGANIZATION-0001",
+   "status": "REGISTERED"
+  },
+  {
+   "certificate_ref": "CERT-0090",
+   "id": "CIVIL-RECORD-0007",
+   "person_id": "PERSON-0001",
+   "record_type": "MARRIAGE",
+   "registered_on": "2026-11-25",
+   "registration_area_id": "GEO-AREA-0003",
+   "related_person_id": "PERSON-0025",
+   "source_owner_id": "ORGANIZATION-0001",
+   "status": "REGISTERED"
+  }
+ ],
+ "identity_documents": [
+  {
+   "document_ref": "DOC-0001",
+   "document_type": "NATIONAL_ID",
+   "id": "IDENTITY-DOCUMENT-0001",
+   "issued_date": "2025-01-01",
+   "person_id": "PERSON-0001",
+   "source_owner_id": "ORGANIZATION-0001",
+   "status": "LOST"
+  },
+  {
+   "document_ref": "DOC-0007",
+   "document_type": "NATIONAL_ID",
+   "id": "IDENTITY-DOCUMENT-0007",
+   "issued_date": "2025-01-01",
+   "person_id": "PERSON-0007",
+   "source_owner_id": "ORGANIZATION-0001",
+   "status": "VALID"
+  },
+  {
+   "document_ref": "DOC-0090",
+   "document_type": "FAMILY_BOOK",
+   "household_id": "HOUSEHOLD-0001",
+   "id": "IDENTITY-DOCUMENT-0009",
+   "issued_date": "2025-01-01",
+   "person_id": "PERSON-0001",
+   "source_owner_id": "ORGANIZATION-0001",
+   "status": "VALID"
+  },
+  {
+   "document_ref": "DOC-0106",
+   "document_type": "FAMILY_BOOK",
+   "household_id": "HOUSEHOLD-0007",
+   "id": "IDENTITY-DOCUMENT-0015",
+   "issued_date": "2025-01-01",
+   "person_id": "PERSON-0007",
+   "source_owner_id": "ORGANIZATION-0001",
+   "status": "VALID"
+  }
+ ]
+}

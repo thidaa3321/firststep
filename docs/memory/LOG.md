@@ -54,3 +54,19 @@
 - Added a "Collected" counter; tightened auto-refresh.
 - Removed the old skeleton (D22) and merged `mvp` into `main`.
 
+
+## 2026-12-12: MOI data from the organisers' CamDX sandbox
+- Read the judging criteria PDF. Gaps: deck, C1.4 interoperability/DPI wording, backup recording.
+- Read sbh-api.tsc.gov.kh/openapi.json and the sbh-wiki pages; downloaded the public dataset
+  (SHA-256 matched). Sandbox: read-only GET, bearer token per team, MOI routes under /moi/open-api/v1.
+- Found: only one unregistered birth in the sandbox (BIRTH-NOTICE-0007, father PERSON-0007, child
+  PERSON-0060); birth notices name one parent; no nationality, address, time or weight.
+- Built D23-D26. 48 tests pass, 3 live tests skipped (no token yet). Checked screens in headless
+  Edge against the stand-in sandbox, online and offline.
+- Not tested: the real sandbox (no token). The API's id format (`PERSON-0007` vs the dataset's
+  `DEMO-PERSON-0007`) and field names come from the spec, not a live call.
+- Broke: nothing.
+- Later 12 Dec: team token added to `mvp/.env`. Live tests pass (ids are `PERSON-0007`,
+  `BIRTH-NOTICE-0007`, not the dataset's `DEMO-` form). `data/sandbox_copy.json` matches the live
+  records exactly. Full officer flow run in Edge against the live sandbox: all 6 sandbox calls 200.
+  Token found in no log, page or server output.

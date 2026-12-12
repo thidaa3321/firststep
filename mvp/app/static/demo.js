@@ -23,7 +23,8 @@ function openFrames() {
 const COMMUNES = { "tonle-bassac": "Tonle Bassac", bkk1: "BKK 1", bkk2: "BKK 2", bkk3: "BKK 3" };
 function name(member) {
   if (member === "firststeps") return "FirstSteps";
-  if (member === "gdi") return "GDI";
+  if (member === "moi") return "MOI";
+  if (member === "camdx-sandbox") return "CamDX sandbox (organisers)";
   return "Commune " + (COMMUNES[member.split(":")[1]] || "");
 }
 

@@ -137,3 +137,36 @@
 - **Why:** team lead agreed. Two versions would confuse the team and judges; history keeps the old one.
 - **Would change if:** nothing expected.
 
+
+## D23. MOI data from the organisers' CamDX sandbox (12 Dec)
+- **Picked:** the GDI mock is replaced by a MOI release point (`mvp/mocks/moi.py`). It still checks
+  our consent token, then reads `https://sbh-api.tsc.gov.kh` MOI routes only, with the team's
+  bearer token from `mvp/.env`. Tracking number = MOI `BIRTH-NOTICE-NNNN`; parent = `PERSON-NNNN`.
+  Commune duplicate check reads MOI birth records. GDI renamed MOI everywhere ("MOI" on screen:
+  "MoI" reads as "Mol" in our font).
+- **Rejected:** keeping invented families; calling MOH routes (team lead: MOI only).
+- **Why:** team lead: the goal is to show data exchange through the organisers' API.
+- **Would change if:** organisers open write routes or a consent-checking route.
+
+## D24. Team mock data fills sandbox gaps (12 Dec)
+- **Picked:** `mvp/data/moi_supplement.json`: invented mother (`TEAM-PERSON-0001`, CHEA Sophary),
+  time/weight/place of birth, nationality, address, `tonle-bassac` ↔ `GEO-AREA-0003`. Marked `*`
+  and "added by team" on screen. Marriage stays missing so the upload path shows.
+- **Rejected:** using sandbox person SOK Dalin (PERSON-0031) as the mother: no record links her.
+- **Why:** sandbox birth notices name one parent; certificate needs both. Mentor allowed mock data.
+- **Would change if:** organisers add a second parent or these fields.
+
+## D25. Keep our simulated CamDX and CamDigiKey login (12 Dec)
+- **Picked:** FirstSteps ↔ commune ↔ MOI release point still go through our simulated CamDX;
+  login flow unchanged, personas are sandbox people (PERSON-0007 OUK Kosal, PERSON-0001 MAO Socheata).
+- **Rejected:** redesigning login to the wiki's eKYC flow (sign-up form, AuthAssertion, Consent shape).
+- **Why:** team lead: stick to our flow; the sandbox has no route for these hops.
+- **Would change if:** organisers provide a CamDigiKey simulation.
+
+## D26. Sandbox fails closed, tests use a stand-in (12 Dec)
+- **Picked:** no token, sandbox down or token refused → clear error, nothing released, officer can
+  retry. Tests run against `tests/fake_sandbox.py` serving `data/sandbox_copy.json`;
+  `tests/test_live_sandbox.py` hits the real sandbox only when `mvp/.env` has the token.
+- **Rejected:** falling back to saved replies at demo time.
+- **Why:** team lead accepted this suggestion; backup is a recording.
+- **Would change if:** venue network is unreliable and judges accept the offline page.

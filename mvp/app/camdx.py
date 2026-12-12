@@ -3,7 +3,8 @@
 Every call between institutions goes through call(): a real HTTP request that
 carries X-Road-Client (what CamDX would report about the sender) plus a proof
 that only this module can create, so a browser cannot pretend to be a commune
-or GDI. Each call is written to an in-memory log with sensitive values masked.
+or MoI. Each call is written to an in-memory log with sensitive values masked.
+Calls to the organisers' CamDX sandbox (app/sandbox.py) go into the same log.
 """
 import hashlib
 import hmac
@@ -104,17 +105,23 @@ def call(sender: str, receiver: str, method: str, path: str, *, label: str,
         sent = {**(sent or {}), "file": "(file content not logged)"}
 
     status = response.status_code if response is not None else 0
+    record(sender, receiver, label, method, path, status, started, sent, _summarise(received))
+    if response is None:
+        raise ApiError(502, "exchange_unavailable")
+    return response
+
+
+def record(sender: str, receiver: str, label: str, method: str, path: str, status: int,
+           started: float, sent, received) -> None:
+    """One line in the exchange log. Callers pass values that are already masked."""
     with _lock:
         _log.append({
             "seq": next(_sequence), "at": now_iso(), "from": sender, "to": receiver,
             "label": label, "method": method, "path": path, "status": status,
             "ok": 200 <= status < 300,
             "ms": round((time.perf_counter() - started) * 1000),
-            "sent": sent, "received": _summarise(received),
+            "sent": sent, "received": received,
         })
-    if response is None:
-        raise ApiError(502, "exchange_unavailable")
-    return response
 
 
 def error_code(response: httpx.Response) -> str:

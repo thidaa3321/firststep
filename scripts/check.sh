@@ -14,10 +14,13 @@ if [ -z "$py" ]; then
 fi
 
 echo "== no secret files in git"
-bad=$(git ls-files --cached --others --exclude-standard | grep -E '(^|/)(\.env(\..*)?|.*\.pem|.*\.key)$' || true)
+bad=$(git ls-files --cached --others --exclude-standard | grep -E '(^|/)(\.env(\..*)?|.*\.pem|.*\.key)$' | grep -vE '(^|/)\.env\.example$' || true)
 if [ -n "$bad" ]; then echo "Secret files not ignored:"; echo "$bad"; exit 1; fi
 if git grep -nI --untracked -e '-----BEGIN [A-Z ]*PRIVATE KEY-----' -- . ':!scripts/check.sh'; then
   echo "Private key found in files above"; exit 1
+fi
+if git grep -nIE --untracked -e 'camdx_[A-Za-z0-9_-]{20,}' -- . ':!scripts/check.sh'; then
+  echo "CamDX token found in files above. Tokens belong in mvp/.env only"; exit 1
 fi
 
 echo "== tests"

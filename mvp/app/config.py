@@ -27,5 +27,31 @@ def load_json(name: str):
     return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
 
 
+def _dot_env() -> dict:
+    """mvp/.env holds the team's CamDX sandbox token. It is git-ignored and never logged."""
+    path = ROOT / ".env"
+    if not path.exists():
+        return {}
+    values = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+_env = _dot_env()
+
+# The organisers' CamDX hackathon sandbox: read-only MoI data, synthetic.
+SANDBOX_URL = os.environ.get("CAMDX_SANDBOX_URL") or _env.get("CAMDX_SANDBOX_URL") \
+    or "https://sbh-api.tsc.gov.kh"
+SANDBOX_TOKEN = os.environ.get("CAMDX_TOKEN") or _env.get("CAMDX_TOKEN") or ""
+
 COMMUNES = load_json("communes.json")
 COMMUNE_IDS = {c["id"] for c in COMMUNES}
+
+# Our own additions where the sandbox holds nothing. Labelled everywhere it shows.
+SUPPLEMENT = load_json("moi_supplement.json")
+AREA_OF_COMMUNE = SUPPLEMENT["communes"]
+COMMUNE_OF_AREA = {area: commune for commune, area in AREA_OF_COMMUNE.items()}

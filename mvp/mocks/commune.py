@@ -240,14 +240,16 @@ def fetch_from_moi(request_id: str, request: Request):
         token = asked.json()["consent_token"]
 
         released = camdx.call(member, "moi", "POST", "/moi/release",
-                              label="Request data from MOI",
+                              label="Ask MOI: check tracking number, then release data",
                               json={"request_id": request_id, "consent_token": token})
         case["used_token"] = token
         if released.status_code != 200:
             code = camdx.error_code(released)
-            if code == "notice_not_verified":
-                _push_status(case, "rejected")
-                case["status"] = "rejected"
+            # MOI refused the numbers: close the case and tell FirstSteps.
+            closed = {"notice_not_verified": "rejected", "already_requested": "duplicate"}.get(code)
+            if closed:
+                _push_status(case, closed)
+                case["status"] = closed
                 return _view(case)
             raise ApiError(released.status_code, code)
 

@@ -6,10 +6,12 @@
 
 ## Morning of 13 Dec (submit 11:45-12:00)
 
-1. Test the "accept request" change (D30), then push it. It is NOT pushed: code is only on the laptop.
+1. ~~Push D30~~ done (`2eac9d3`). D32/D33 (MOI checks first, duplicate check) pushed 13 Dec.
 2. Decide: fill the README row "Other work during the event" (draft rows given in chat 13 Dec) or not.
 3. Khmer check (Sophanit): "Accepted by commune" ឃុំ ឬសង្កាត់បានទទួលយក; timeline
    ឃុំ ឬសង្កាត់បានទទួលយកសំណើរបស់អ្នក; officer "Accept request" ទទួលយកសំណើ; plus N12 strings.
+3b. Khmer check (Sophanit), D33: status "Already requested" បានស្នើសុំរួចហើយ; timeline
+   "Request closed. This child was already requested" បានបិទសំណើ។ កូននេះត្រូវបានស្នើសុំរួចហើយ
 4. Optional: mock log line "Birth notices" → "Babies' birth notices (mock data)" (asked, not decided).
 5. Rehearse the 3-minute run; record the backup video.
 

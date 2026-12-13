@@ -31,6 +31,33 @@ const MockApi = (() => {
       ok: status < 300, sent: { note: "offline backup: no real call was made" }, received: reply,
     });
   }
+  /* The release call, with MOI's decision on the tracking numbers shown inside it. */
+  /* result: "released", "rejected" (wrong number) or "duplicate" (already requested). */
+  function moiCall(state, from, result) {
+    const status = { released: 200, rejected: 404, duplicate: 409 }[result];
+    const code = { rejected: "notice_not_verified", duplicate: "already_requested" }[result];
+    const call = {
+      seq: ++state.seq, end_seq: null, sent_at: now(), at: now(), from, to: "moi", via: "simulated",
+      label: "Ask MOI: check tracking number, then release data", method: "POST", path: "/moi/release",
+      status, ok: status === 200, sent: { note: "offline backup: no real call was made" },
+      received: code ? { code } : null,
+    };
+    state.log.push(call);
+    const check = (label, path, s, received) => state.log.push({
+      seq: ++state.seq, end_seq: ++state.seq, sent_at: now(), at: now(), from: "moi", to: "moi", via: "check",
+      label, method: "CHECK", path, status: s, ok: s === 200, sent: null, received,
+    });
+    if (result === "rejected") {
+      check("MOI: tracking number rejected. Nothing fetched, nothing sent", "birth notice names this parent", 404, { code });
+    } else {
+      check("MOI: tracking number verified", "birth notice names this parent", 200, { result: "verified" });
+      if (result === "duplicate") {
+        check("MOI: already requested for this child. Nothing fetched, nothing sent",
+          "data not released before for this tracking number", 409, { code });
+      }
+    }
+    call.end_seq = ++state.seq;
+  }
   function move(c, status, code = status) {
     c.status = status;
     c.events.push({ code, at: now() });
@@ -71,12 +98,20 @@ const MockApi = (() => {
       log(state, me, "firststeps", "Ask FirstSteps for a consent token", `/api/requests/${c.id}/consent-token`);
       const answer = fromMoi(c);
       if (!answer) {
-        log(state, me, "moi", "Request data from MOI", "/moi/release", 404, { code: "notice_not_verified" });
+        moiCall(state, me, "rejected");
         tell("rejected");
         move(c, "rejected");
         return;
       }
-      log(state, me, "moi", "Request data from MOI", "/moi/release");
+      state.released = state.released || [];
+      if (c.tracking_numbers.some((n) => state.released.includes(n))) {
+        moiCall(state, me, "duplicate");
+        tell("duplicate");
+        move(c, "duplicate");
+        return;
+      }
+      state.released.push(...c.tracking_numbers);
+      moiCall(state, me, "released");
       c.data = answer.data;
       c.gaps = answer.gaps;
       c.missing_items = answer.gaps.map((g) => g.code);

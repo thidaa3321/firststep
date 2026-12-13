@@ -32,7 +32,7 @@ OPEN = {"received", "acknowledged", "review", "missing"}
 # Which status a commune may move a request to, from each status.
 COMMUNE_MOVES = {
     "received": {"acknowledged", "duplicate", "conflict"},
-    "acknowledged": {"review", "missing", "rejected"},
+    "acknowledged": {"review", "missing", "rejected", "duplicate"},
     "review": {"missing", "ready", "accepted"},
     "ready": {"collected"},
 }

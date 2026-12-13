@@ -24,7 +24,7 @@ name yet. Wrong number to type: `BIRTH-NOTICE-9005` (does not exist).
 | 0:30 | Tick → **Approve with PIN** → **Approve** | "He sees exactly what will be shared, with whom, and approves once." |
 | 0:40 | Watch the log; the pop-up arrives: **Please check your request** | "The commune accepts the request, asks FirstSteps for a 5-minute token, asks MOI. MOI cannot match one number to him, so it releases nothing at all, for either child." Point at the red **404 REFUSED** line |
 | 1:00 | Tap the pop-up → **Fix number** → change `9005` back to `9004` → **Review request** → tick → **Approve with PIN** → **Approve** | "He fixes the number. A new approval, because each approval covers exact numbers." |
-| 1:25 | Watch the log; pop-up: **Action needed** | "Now MOI releases the data: parents, IDs, the first twin's name. Two things are missing: MOI has no marriage record, and the second twin has no name yet." Click the **Request data from MOI** line to show the masked token |
+| 1:25 | Watch the log; pop-up: **Action needed** | "Now MOI releases the data: parents, IDs, the first twin's name. Two things are missing: MOI has no marriage record, and the second twin has no name yet." Click the **Ask MOI: check tracking number, then release data** line to show the masked token |
 | 1:45 | Type the name (e.g. `MEAS` / `Chantha`) → tick → **Send name for review** | "The baby was not named at the hospital. He names him now." |
 | 2:05 | Marriage certificate: tick → **Demo: send sample certificate** | "Only the missing piece. He confirms it is correct before it is sent." |
 | 2:20 | Watch the log; pop-up: **Ready to collect** → tap it | "The commune accepts and issues two certificates. He gets a pickup code and visits once." |

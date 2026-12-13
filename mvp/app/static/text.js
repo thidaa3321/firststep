@@ -7,7 +7,7 @@ const STATUS = {
   ready: ["Ready for collection", "អាចមកទទួលបាន"],
   collected: ["Collected", "បានទទួលរួច"],
   withdrawn: ["Withdrawn", "បានដកសំណើ"],
-  duplicate: ["Already issued", "បានចេញរួចហើយ"],
+  duplicate: ["Already requested", "បានស្នើសុំរួចហើយ"],
   conflict: ["Already requested", "មានសំណើរួចហើយ"],
   rejected: ["Not verified", "មិនអាចផ្ទៀងផ្ទាត់"],
 };
@@ -23,7 +23,7 @@ const EVENTS = {
   ready: ["Certificate issued for each child", "បានចេញសំបុត្រកំណើតសម្រាប់កូនម្នាក់ៗ"],
   collected: ["Collection confirmed by the commune", "ឃុំ ឬសង្កាត់បានបញ្ជាក់ការប្រគល់"],
   withdrawn: ["Parent withdrew approval", "ឪពុកម្តាយបានដកការយល់ព្រម"],
-  duplicate: ["Request closed. A certificate was already issued", "បានបិទសំណើ។ សំបុត្រកំណើតត្រូវបានចេញរួចហើយ"],
+  duplicate: ["Request closed. This child was already requested", "បានបិទសំណើ។ កូននេះត្រូវបានស្នើសុំរួចហើយ"],
   conflict: ["Request closed because an earlier application is active", "បានបិទសំណើ ព្រោះមានសំណើមុនកំពុងដំណើរការ"],
   rejected: ["Request closed. We could not verify the birth notice for this parent", "បានបិទសំណើ។ មិនអាចផ្ទៀងផ្ទាត់លិខិតជូនដំណឹងកំណើតសម្រាប់ឪពុកម្តាយនេះបានទេ"],
 };

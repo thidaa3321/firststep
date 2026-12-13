@@ -37,6 +37,10 @@ const camdxName = () => "CamDX";
 function route(e) {
   const span = document.createElement("span");
   span.className = "route";
+  if (e.via === "check") {  // a decision inside one service: no call
+    span.append(name(e.from) + " (inside, no call)");
+    return span;
+  }
   if (e.via === "local") {  // read from a file on the same machine: no exchange involved
     span.append(name(e.from) + " → " + name(e.to) + " (local)");
     return span;
@@ -100,7 +104,7 @@ function draw(entries) {
     const button = document.createElement("button");
     button.type = "button";
     const waiting = e.end_seq == null;
-    button.className = (waiting ? "waiting" : e.ok ? "ok" : "refused") + (e.via === "local" ? " local" : "")
+    button.className = (waiting ? "waiting" : e.ok ? "ok" : "refused") + (e.via === "local" || e.via === "check" ? " local" : "")
       + (e.seq === selected ? " selected" : "");
     const parts = [
       ["time", new Date(e.at || e.sent_at).toLocaleTimeString("en-GB")],
@@ -122,6 +126,11 @@ function draw(entries) {
 }
 
 function show(e) {
+  if (e.via === "check") {
+    detail.textContent = `CHECK  ${name(e.from)} decides: ${e.path}. No call is made.\n\n` +
+      `RESULT ${e.status}\n${JSON.stringify(e.received, null, 2)}`;
+    return;
+  }
   if (e.via === "local") {
     detail.textContent = `LOCAL  ${name(e.from)} reads ${e.path} (team mock data, not from the sandbox)\n\n` +
       `USED FOR (field names and counts only)\n${JSON.stringify(e.received, null, 2)}`;

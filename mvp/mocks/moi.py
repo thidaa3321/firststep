@@ -29,6 +29,9 @@ _private_key = signing.load_key("moi_private.pem")
 _firststeps_public_key = signing.load_key("firststeps_public.pem")
 
 _used_tokens: set = set()
+# Tracking numbers MOI has already released data for (simulated MOI memory, cleared on demo
+# reset). A number that comes back is refused, for any parent or commune.
+_released_notices: set = set()
 _lock = threading.Lock()
 # Used-token memory is lost on restart, so older tokens are refused.
 _started_at = now()
@@ -39,6 +42,11 @@ SUPPLEMENT_PEOPLE = config.SUPPLEMENT["people"]
 NEW_NOTICES = config.SUPPLEMENT["new_birth_notices"]
 SEX = {"F": "Female", "M": "Male"}
 ME = "moi"
+
+
+def reset() -> None:
+    with _lock:
+        _released_notices.clear()
 
 
 def _person(person_id: str) -> dict | None:
@@ -241,9 +249,25 @@ def _release(notices: list, fields: list) -> tuple[dict, list]:
     return data, gaps
 
 
+def _log_decision(label: str, check: str, status: int, result: dict) -> None:
+    """One of MOI's own decisions. No call is made; the row shows the step."""
+    entry = camdx.start(ME, ME, label, "CHECK", check, None, via="check")
+    camdx.finish(entry, status, result)
+
+
+def _team_notices(parent_id: str, numbers: list) -> dict:
+    """Team birth notices, read only for numbers the sandbox does not hold for this parent."""
+    found = {n["id"]: {**n, "team_record": True} for n in NEW_NOTICES
+             if n["id"] in numbers and parent_id in (n.get("parent_id"), n.get("guardian_id"))}
+    entry = camdx.start(ME, "team-mock", "MOI: check team birth notices (mock data)", "READ",
+                        "data/moi_supplement.json", None, via="local")
+    camdx.finish(entry, 200, {"numbers_checked": len(numbers), "found": len(found)})
+    return found
+
+
 def _log_team_data(team_notices: int, data: dict) -> None:
     """Our mock file is read locally, so no call shows it. Log one line saying what came from it:
-    field names and counts only, never values."""
+    field names and counts only, never values. Runs only after the numbers are verified."""
     children = data.get("children") or []
     parents = data.get("parents") or []
     used = {
@@ -257,9 +281,7 @@ def _log_team_data(team_notices: int, data: dict) -> None:
     if not used:
         return
     # The log line names the kinds of data, e.g. "Birth notices, mother's record, nationality".
-    kinds = []
-    if team_notices:
-        kinds.append("birth notices")
+    kinds = []  # team birth notices are named on the check row, not here
     if set(used.get("child_fields", [])) & {"child_name", "sex", "date_of_birth"}:
         kinds.append("babies' records")
     if set(used.get("child_fields", [])) & {"time_of_birth", "place_of_birth", "birth_weight_g"}:
@@ -309,20 +331,42 @@ def release(body: Release, request: Request):
             raise ApiError(409, "token_already_used")
         _used_tokens.add(claims["jti"])
 
-    # 4. Every tracking number must be a birth notice that names this parent.
-    #    One answer for "no such number" and "not your child".
+    # 4. Every tracking number must be a birth notice that names this parent. Checked before
+    #    any other read. One answer for "no such number" and "not your child".
     parent_id = claims.get("prt") or ""
     tracking = claims.get("trk") or []
-    listed = sandbox.get_list(f"{MOI}/people/{parent_id}/birth-notices",
-                              caller=ME, label="MOI: child's birth notice (check parent)") if parent_id else []
-    listed += [{**n, "team_record": True} for n in NEW_NOTICES]
+    listed = sandbox.get_list(
+        f"{MOI}/people/{parent_id}/birth-notices", caller=ME,
+        label="MOI: check tracking number belongs to this parent") if parent_id else []
     mine = {n["id"]: n for n in listed
             if parent_id and parent_id in (n.get("parent_id"), n.get("guardian_id"))}
-    team_notices = sum(1 for number in tracking if mine.get(number, {}).get("team_record"))
-    if not tracking or any(number not in mine for number in tracking):
-        _log_team_data(team_notices, {})
+    unknown = [number for number in tracking if number not in mine]
+    team_notices = 0
+    if parent_id and unknown:  # team notices only for numbers the sandbox lacks
+        team = _team_notices(parent_id, unknown)
+        mine.update(team)
+        team_notices = len(team)
+    verified = bool(tracking) and all(number in mine for number in tracking)
+    if not verified:
+        _log_decision("MOI: tracking number rejected. Nothing fetched, nothing sent",
+                      "birth notice names this parent", 404, {"code": "notice_not_verified"})
         raise ApiError(404, "notice_not_verified")
+    _log_decision("MOI: tracking number verified", "birth notice names this parent",
+                  200, {"result": "verified"})
 
+    # 5. Only for the verified parent: has this child been requested before? Checked and
+    #    recorded in one step, so two releases for one child can never both pass.
+    with _lock:
+        repeat = any(number in _released_notices for number in tracking)
+        if not repeat:
+            _released_notices.update(tracking)
+    if repeat:
+        _log_decision("MOI: already requested for this child. Nothing fetched, nothing sent",
+                      "data not released before for this tracking number", 409,
+                      {"code": "already_requested"})
+        raise ApiError(409, "already_requested")
+
+    # 6. Only now read the rest of the registry and the team mock data.
     data, gaps = _release([mine[number] for number in tracking], fields)
     _log_team_data(team_notices, data)
     reply = signing.sign({

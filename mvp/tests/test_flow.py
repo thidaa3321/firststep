@@ -646,12 +646,93 @@ def test_log_shows_moi_registry_reads_inside_the_release():
     rid = checked(parent(KOSAL), officer(), [BOPHA])
     officer().post(f"/commune/cases/{rid}/fetch")
     log = httpx.get(f"{BASE}/api/camdx-log").json()
-    release_call = next(e for e in log if e["label"] == "Request data from MOI")
+    release_call = next(e for e in log if e["label"] == "Ask MOI: check tracking number, then release data")
     inside = [e for e in log if e["via"] == "sandbox" and e["from"] == "moi"]
     assert inside and all(release_call["seq"] < e["seq"] < e["end_seq"] < release_call["end_seq"]
                           for e in inside)
     assert all(e["end_seq"] and e["sent_at"] and e["status"] for e in log)  # all finished
     assert not any(k.startswith("_") for e in log for k in e)  # timing internals stay inside
+
+
+def _moi_steps(log):
+    """Labels of what MOI did inside the latest release call, in order."""
+    call = [e for e in log if e["path"] == "/moi/release"][-1]
+    return [e["label"] for e in sorted(log, key=lambda e: e["seq"])
+            if e["from"] == "moi" and call["seq"] < e["seq"] < call["end_seq"]]
+
+
+@pytest.mark.parametrize("who,numbers,team_checked", [
+    (KOSAL, [MADE_UP], True), (RAKSMEY, [BOPHA], True), (VISAL, [TWINS[0], MADE_UP], True)])
+def test_wrong_number_stops_moi_after_the_check(who, numbers, team_checked):
+    user, clerk = parent(who), officer()
+    rid = checked(user, clerk, numbers)
+    clerk.post(f"/commune/cases/{rid}/fetch")
+    steps = _moi_steps(httpx.get(f"{BASE}/api/camdx-log").json())
+    expected = ["MOI: check tracking number belongs to this parent"]
+    if team_checked:
+        expected.append("MOI: check team birth notices (mock data)")
+    expected.append("MOI: tracking number rejected. Nothing fetched, nothing sent")
+    assert steps == expected  # no registry or team data read after the rejection
+
+
+def test_moi_refuses_a_child_already_requested_after_issue():
+    """Same parent, right number, certificate already issued: the request still goes through
+    CamDX to the commune and MOI, and MOI refuses it after the parent check."""
+    dad, clerk = parent(VICHET), officer()
+    first = checked(dad, clerk, [SREYPICH])
+    clerk.post(f"/commune/cases/{first}/fetch")
+    assert clerk.post(f"/commune/cases/{first}/issue").json()["status"] == "ready"
+    again = checked(dad, clerk, [SREYPICH])
+    case = clerk.post(f"/commune/cases/{again}/fetch").json()
+    assert case["status"] == "duplicate" and case["data"] is None
+    seen = status_of(dad, again)
+    assert seen["status"] == "duplicate" and seen["released"] is False
+    log = httpx.get(f"{BASE}/api/camdx-log").json()
+    assert _moi_steps(log)[-2:] == [
+        "MOI: tracking number verified",
+        "MOI: already requested for this child. Nothing fetched, nothing sent"]
+    release = [e for e in log if e["path"] == "/moi/release"][-1]
+    assert release["status"] == 409 and release["received"] == {"code": "already_requested"}
+    assert [e["label"] for e in log if e["seq"] > release["end_seq"]] == ["Status update: duplicate"]
+
+
+def test_moi_refuses_a_second_request_at_another_commune_while_the_first_is_open():
+    dad, clerk = parent(KOSAL), officer()
+    first = checked(dad, clerk, [BOPHA])
+    clerk.post(f"/commune/cases/{first}/fetch")
+    again = new_request(dad, [BOPHA], commune="bkk1")
+    other_clerk = officer("bkk1")
+    other_clerk.post(f"/commune/cases/{again}/accept")
+    assert other_clerk.post(f"/commune/cases/{again}/fetch").json()["status"] == "duplicate"
+
+
+def test_stranger_with_a_released_number_still_gets_not_verified():
+    """'Already requested' is only for the verified parent; anyone else learns nothing."""
+    dad, clerk = parent(KOSAL), officer()
+    clerk.post(f"/commune/cases/{checked(dad, clerk, [BOPHA])}/fetch")
+    stranger = parent(RAKSMEY)
+    rid = checked(stranger, clerk, [BOPHA])
+    case = clerk.post(f"/commune/cases/{rid}/fetch").json()
+    assert case["status"] == "rejected"
+    release = [e for e in httpx.get(f"{BASE}/api/camdx-log").json() if e["path"] == "/moi/release"][-1]
+    assert release["received"] == {"code": "notice_not_verified"}
+
+
+def test_a_rejected_wrong_number_is_not_remembered():
+    dad, clerk = parent(KOSAL), officer()
+    clerk.post(f"/commune/cases/{checked(dad, clerk, [BOPHA, MADE_UP])}/fetch")
+    case = clerk.post(f"/commune/cases/{checked(dad, clerk, [BOPHA])}/fetch").json()
+    assert case["status"] == "missing" and case["data"]  # released; Kosal has no marriage record
+
+
+def test_right_number_moi_verifies_before_reading_data():
+    dad, clerk = parent(KOSAL), officer()
+    rid = checked(dad, clerk, [BOPHA])
+    clerk.post(f"/commune/cases/{rid}/fetch")
+    steps = _moi_steps(httpx.get(f"{BASE}/api/camdx-log").json())
+    assert steps[:2] == ["MOI: check tracking number belongs to this parent",
+                         "MOI: tracking number verified"]  # sandbox number: team file not read
+    assert len(steps) > 2 and "MOI: check team birth notices (mock data)" not in steps
 
 
 def test_team_mock_data_use_is_logged_without_values():
@@ -660,13 +741,15 @@ def test_team_mock_data_use_is_logged_without_values():
     rid = checked(dad, clerk, TWINS)
     clerk.post(f"/commune/cases/{rid}/fetch")
     log = httpx.get(f"{BASE}/api/camdx-log").json()
-    release_call = next(e for e in log if e["label"] == "Request data from MOI")
-    team = next(e for e in log if e["via"] == "local")
+    release_call = next(e for e in log if e["label"] == "Ask MOI: check tracking number, then release data")
+    check, team = [e for e in log if e["via"] == "local"]
+    assert check["label"] == "MOI: check team birth notices (mock data)"
+    assert check["received"] == {"numbers_checked": 2, "found": 2}
     assert (team["from"], team["to"]) == ("moi", "team-mock")
     assert release_call["seq"] < team["seq"] < team["end_seq"] < release_call["end_seq"]
     assert team["received"]["birth_notices"] == 2 and team["received"]["parents_not_in_sandbox"] == 1
     assert "nationality" in team["received"]["parent_fields"]
-    assert team["label"] == ("Birth notices, babies' records, birth time, place, weight, "
+    assert team["label"] == ("Babies' records, birth time, place, weight, "
                              "mother's record, nationality (mock data)")
     text = json.dumps(team, ensure_ascii=False)
     assert "KEO" not in text and "Cambodian" not in text and "08:10" not in text

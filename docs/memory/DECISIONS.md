@@ -219,3 +219,39 @@
   they need, so simulating it adds a feature to their system. If asked: "that is the commune's job".
   Side effect: a stranger always reaches MOI's parent check, so the "Already issued" leak is gone.
 - FirstSteps still accepts `duplicate` / `conflict` if a commune reports them.
+
+## D31. FirstSteps refuses a child whose certificate this parent already got (13 Dec)
+- **Superseded by D33 the same day; removed from the code.**
+- **Picked:** on `POST /api/requests`, FirstSteps looks at this parent's own earlier requests. If any
+  tracking number is in one that reached `ready` or `collected` (any commune) → 409 `issued_before`.
+  Nothing goes to the commune or MOI. Exchange log shows a red "not sent" row (`via: not_sent`),
+  never a fake CamDX call.
+- **Parent sees** (team lead, 13 Dec): the existing wrong-number text, "Check your tracking number...".
+  Own code, so the officer's `already_issued` text stays. Uses only stored identity reference, tracking IDs and status.
+- **Rejected:** commune mock rejecting "already issued" automatically in the background.
+- **Why:** tracking numbers run in order, so a commune check before MOI's parent-child match tells a
+  stranger a certificate exists (the leak D30 closed). A check after MOI's match releases data only
+  to throw it away. Keeps D30: the commune's own duplicate check is still not simulated.
+- **Limit:** misses certificates issued at the counter and requests by the other parent (different
+  identity reference). Checking across parents would bring the leak back.
+
+## D32. MOI checks the tracking number first; the log shows the decision (13 Dec)
+- **Picked:** inside `POST /moi/release`: (1) sandbox birth notices for this parent; (2) team birth
+  notices only for numbers the sandbox lacks; (3) a decision row, "verified" or "rejected. Nothing
+  fetched, nothing sent" (`via: check`, no call); (4) only if verified, registry and team data reads.
+- **Rejected:** a separate verify endpoint (needs a second token or a non-consuming check).
+- **Why:** team lead: the log must show verification before any data fetch. Log stays newest on top.
+
+## D33. MOI refuses a child it has already released data for (13 Dec)
+- **Picked:** MOI remembers each tracking number it released data for (memory, cleared on demo
+  reset). In `POST /moi/release`, after the parent check passes, a number seen before -> 409
+  `already_requested`, log row "MOI: already requested for this child. Nothing fetched, nothing
+  sent". Commune closes the case as `duplicate`; parent sees "Request closed. This child was
+  already requested". Every request goes FirstSteps -> CamDX -> commune -> CamDX -> MOI.
+- **Rejected:** D31 (FirstSteps refused locally, "not sent" row): team lead: every request must go
+  through CamDX and MOI decides. Also rejected: reading sandbox birth registrations (extra call).
+- **Why order matters:** a stranger fails the parent check first and gets "not verified", so
+  "already requested" never tells anyone else that a child has a certificate.
+- **Limits:** a release whose certificate is never issued still blocks the child (pilot: commune
+  reports "closed without certificate"). Births registered in the sandbox before the demo are not
+  checked. FirstSteps' own "already open" guard (same parent, same commune) stays.

@@ -103,9 +103,9 @@ Keys are created on first run in `keys/` and are never committed. The CamDX sand
 | Parent | `POST /api/auth/demo-login`, `/api/auth/logout`, `GET /api/me` | Simulated CamDigiKey session |
 | Parent | `POST /api/requests`, `GET /api/requests`, `GET /api/requests/{id}` | Approve and follow a request |
 | Parent | `POST /api/requests/{id}/withdraw`, `/uploads`, `/child-name` | Withdraw; send a missing document; give a name for an unnamed baby |
-| Commune → FirstSteps | `POST /api/requests/{id}/consent-token`, `/status` | Get a token; report progress |
+| Commune → FirstSteps | `POST /api/requests/{id}/consent-token`, `/status` | Get a token; report progress (`duplicate` after MOI answers `already_requested`) |
 | FirstSteps → commune | `POST /commune/cases`, `/commune/cases/{id}/uploads`, `/child-name`, `/withdrawn` | Deliver a case; forward a document or baby's name (FirstSteps keeps no copy) |
-| Commune → MOI | `POST /moi/release` | Exchange a token for data. MOI checks the token, then reads the CamDX sandbox |
+| Commune → MOI | `POST /moi/release` | Exchange a token for data. MOI checks the token; then that each tracking number names this parent (else 404 `notice_not_verified`); then that it has not already released data for that number, for any parent or commune (else 409 `already_requested`); only then reads the CamDX sandbox. Strangers never reach the second check |
 | MOI, commune → CamDX sandbox (organisers) | `GET /moi/open-api/v1/people/{id}`, `/people/{id}/birth-notices`, `/people/{id}/identity-documents`, `/people/{id}/civil-records`, `/people/{id}/residences`, `/civil-records?record_type=BIRTH&birth_notice_id=…`; `GET /mop/open-api/v1/geo-areas` (Ministry of Planning area code list) | Read-only MOI and MOP data, `Authorization: Bearer` team token |
 | Officer | `POST /commune/demo-login`, `GET /commune/cases` | Officer session and queue |
 | Officer | `POST /commune/cases/{id}/accept`, `fetch`, `review`, `issue`, `collect` | Work a case (accept = take the request on; the commune's own duplicate checks are not simulated) |

@@ -57,7 +57,8 @@ uploads only missing items → officer issues → parent collects.
 - **Run:** `cd mvp && ../.venv/Scripts/python run.py` -> http://localhost:8000
 - **Before every push:** `bash scripts/check.sh` (it resets the demo data)
 - **Demo script:** `mvp/docs/DEMO-SCRIPT.md`
-- **Deploy:** laptop for now. A cloud VM needs HTTPS first.
+- **Deploy:** the real server runs on the laptop. Judges' website (browser-only, D34):
+  https://firststeps-demo.vercel.app, update with `bash scripts/deploy-web.sh`.
 - **Secrets:** keys are generated into `mvp/keys/` on first run. Keys stay out of git.
   The CamDX sandbox token lives only in `mvp/.env` (git-ignored). Never put it in chat, code or docs.
 - **Security:** real, not simulated. Follow `docs/SECURITY.md` for all code.
@@ -97,9 +98,16 @@ Format: **Symptom** / **Real cause** / **Fix**
 - **Real cause:** Windows on the lead's laptop blocked a compiled file inside SQLAlchemy.
 - **Fix:** the MVP uses Python's built-in `sqlite3` instead (D19). After adding any package, run the tests on the demo laptop.
 
+### Vercel blocks a deploy made inside the repo
+- **Symptom:** `vercel deploy --prod` → `readyState: BLOCKED`, `TEAM_ACCESS_REQUIRED`, "The commit author doesn't have access to this team."
+- **Real cause:** inside a git repo the Vercel CLI sends the last commit's author (`thidaa3321`), who is not a member of the Vercel account (`thidaaa97-2401`).
+- **Fix:** deploy a copy from outside the repo. `scripts/deploy-web.sh` does this.
+
 ## Scripts
 
 | Script | What it does |
 |---|---|
 | `scripts/update-state.sh` | Rewrites `docs/memory/STATE.md` from what is actually in the repo and on this machine. Run with `bash scripts/update-state.sh`. |
 | `scripts/check.sh` | Secret-file check, tests, vulnerability scan. |
+| `scripts/build-web.sh` | Builds the judges' website (browser-only) into `mvp/build/firststeps-demo/` (git-ignored). |
+| `scripts/deploy-web.sh` | Builds and deploys it to Vercel production. Needs `npx vercel login` once. |

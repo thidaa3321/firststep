@@ -31,6 +31,7 @@ const EVENTS = {
 const ERRORS = {
   service_error: ["The service is unavailable. Please try again.", "សេវាមិនអាចប្រើបាន។ សូមព្យាយាមម្តងទៀត។"],
   session_expired: ["Your session has expired. Sign in again.", "សូមចូលប្រើម្តងទៀត។"],
+  pin_wrong: ["Wrong PIN. Try again.", "លេខ PIN មិនត្រឹមត្រូវ។ សូមព្យាយាមម្តងទៀត។"],
   pin_invalid: ["Enter the sample PIN shown above.", "សូមបញ្ចូលលេខ PIN គំរូដែលបានបង្ហាញ។"],
   login_failed: ["Sign-in failed.", "ការចូលប្រើបរាជ័យ។"],
   already_open: ["There is already a request for this notice. Open it in My requests.", "មានសំណើសម្រាប់លេខនេះរួចហើយ។ សូមបើកសំណើរបស់ខ្ញុំ។"],

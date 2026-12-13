@@ -2,7 +2,9 @@
    automatically in the background (simulated officer, see below). */
 "use strict";
 
-const OFFLINE = location.protocol === "file:" || new URLSearchParams(location.search).get("offline") === "1";
+// WEB: the public web copy. It always runs in the browser (no server behind it).
+const WEB = false;  // scripts/build-web.sh sets this to true in the public copy
+const OFFLINE = WEB || location.protocol === "file:" || new URLSearchParams(location.search).get("offline") === "1";
 const frames = {
   parent: document.getElementById("parent"),
 };
@@ -10,7 +12,9 @@ const lines = document.getElementById("lines");
 const detail = document.getElementById("detail");
 
 if (OFFLINE) {
-  document.getElementById("logkind").textContent = "OFFLINE BACKUP · simulated in the browser · no server, no signatures";
+  document.getElementById("logkind").textContent = WEB
+    ? "WEB DEMO · runs in your browser · simulated, no server, no signatures"
+    : "OFFLINE BACKUP · simulated in the browser · no server, no signatures";
 }
 
 function openFrames() {

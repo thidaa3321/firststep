@@ -255,3 +255,16 @@
 - **Limits:** a release whose certificate is never issued still blocks the child (pilot: commune
   reports "closed without certificate"). Births registered in the sandbox before the demo are not
   checked. FirstSteps' own "already open" guard (same parent, same commune) stays.
+
+## D34. Public website for judges on Vercel, browser-only (13 Dec)
+- **Picked:** https://firststeps-demo.vercel.app, built by `scripts/build-web.sh` from
+  `mvp/app/static`, deployed by `scripts/deploy-web.sh`. One screen: the parent portal is the home
+  page; no exchange log, no reset, no officer switch. A simulated officer (`auto-officer.js`) works
+  each case in the background. PIN and tracking numbers are typed by hand (no sample PIN shown).
+  Each new tab starts fresh (sessionStorage). Same flow and MOI checks as the server, run by
+  `mock.js` with the copied sandbox data plus team mock data. "Simulated" labels stay.
+- **Rejected:** the Python server on Vercel: functions run as many copies with no shared memory, a
+  read-only disk (`/tmp` per copy) and keys made per copy (Vercel docs, read 13 Dec). Needs a
+  hosted database first: after the hackathon.
+- **Limit:** browser imitation: no real HTTP between services, no signatures, no live sandbox.
+  The laptop server (with the log screen) stays the real demo.

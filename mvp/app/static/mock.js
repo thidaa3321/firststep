@@ -5,19 +5,22 @@
 
 const MockApi = (() => {
   const KEY = "firststeps-offline-v2";
+  // scripts/build-web.sh sets this to true in the public copy: each new tab starts fresh.
+  const SESSION_ONLY = false;
+  const store = () => (SESSION_ONLY ? sessionStorage : localStorage);
   const D = typeof OFFLINE_DATA === "undefined" ? null : OFFLINE_DATA;
   let memory = null;
 
   function load() {
     try {
-      const saved = localStorage.getItem(KEY);
+      const saved = store().getItem(KEY);
       if (saved) return JSON.parse(saved);
     } catch { /* storage blocked: stay in memory */ }
     return memory || { parent: null, officer: null, cases: [], log: [], seq: 0 };
   }
   function save(state) {
     memory = state;
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* ignore */ }
+    try { store().setItem(KEY, JSON.stringify(state)); } catch { /* ignore */ }
   }
   const fail = (code) => { throw { code }; };
   const now = () => new Date().toISOString();

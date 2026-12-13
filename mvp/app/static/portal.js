@@ -2,12 +2,14 @@
 "use strict";
 
 const params = new URLSearchParams(location.search);
-const OFFLINE = location.protocol === "file:" || params.get("offline") === "1";
+// WEB: the public web copy. It always runs in the browser (no server behind it).
+const WEB = false;  // scripts/build-web.sh sets this to true in the public copy
+const OFFLINE = WEB || location.protocol === "file:" || params.get("offline") === "1";
 const EMBEDDED = params.get("embed") === "1";
 const root = document.getElementById("root");
 
 const state = {
-  view: params.get("view") === "officer" ? "officer" : "parent",
+  view: params.get("view") === "officer" && !WEB ? "officer" : "parent",  // web: parent only
   kh: readStore("firststep-kh") === "yes",
   config: null,
   personas: [],
@@ -173,7 +175,7 @@ function onRoute() {
     if (refused) {
       state.form.tracking = [...refused.tracking_numbers];
       state.form.commune = refused.commune;
-    } else if (persona) state.form.tracking = [...persona.tracking];
+    } else if (persona && !WEB) state.form.tracking = [...persona.tracking];  // web: typed by hand
   }
   render();
   window.scrollTo(0, 0);
@@ -228,7 +230,7 @@ function sim(text) {
 
 /* The PIN never leaves the browser: it stands for the CamDigiKey app on the phone. */
 function pinPad(holder, onDone, buttonText) {
-  if (!holder.pin) holder.pin = SAMPLE_PIN;  // demo only: the sample PIN is filled in
+  if (!holder.pin && !WEB) holder.pin = SAMPLE_PIN;  // demo only: filled in (never on the web copy)
   const input = h("input", {
     class: "pin-input", type: "password", inputmode: "numeric", autocomplete: "off",
     maxlength: "6", value: holder.pin, "aria-label": t("Enter sample PIN", "បញ្ចូលលេខ PIN គំរូ"),
@@ -249,10 +251,10 @@ function pinPad(holder, onDone, buttonText) {
       const ok = holder.pin === SAMPLE_PIN;
       holder.pin = "";
       if (ok) onDone();
-      else { state.error = "pin_invalid"; render(); }
+      else { state.error = WEB ? "pin_wrong" : "pin_invalid"; render(); }
     },
   },
-  h("div", { class: "sample-pin" }, h("span", null, t("Sample PIN", "លេខ PIN គំរូ")), h("b", null, SAMPLE_PIN)),
+  !WEB && h("div", { class: "sample-pin" }, h("span", null, t("Sample PIN", "លេខ PIN គំរូ")), h("b", null, SAMPLE_PIN)),
   input,
   h("div", { class: "keys" },
     ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"].map((k) =>
@@ -858,7 +860,7 @@ function shell() {
             icon(symbol, 19), label,
             key === "requests" && h("span", { class: "count" }, String(state.items.length)))))),
       h("div", { class: "sidebottom" },
-        !EMBEDDED && h("a", { class: "switcher", href: officer ? "portal.html" : "portal.html?view=officer" },
+        !EMBEDDED && !WEB && h("a", { class: "switcher", href: officer ? "portal.html" : "portal.html?view=officer" },
           icon(officer ? "user" : "building"),
           h("span", null, h("small", null, t("Demo", "សាកល្បង")), h("b", null, officer ? t("Open parent view", "ទិដ្ឋភាពឪពុកម្តាយ") : t("Open officer view", "ទិដ្ឋភាពមន្ត្រី")))),
         h("button", { class: "account", onclick: signOut },
@@ -870,7 +872,7 @@ function shell() {
         h("button", { class: "hamb iconbtn", "aria-label": t("Open navigation", "បើកម៉ឺនុយ"), onclick: () => { state.menu = !state.menu; render(); } }, icon("menu", 22)),
         h("div", { class: "crumb" }, h("b", null, officer ? t("Officer portal", "ផតថលមន្ត្រី") : t("Parent portal", "ផតថលឪពុកម្តាយ"))),
         h("div", { class: "topright" },
-          h("span", { class: "demo-pill" }, h("i"), OFFLINE ? t("Offline demo", "ក្រៅបណ្តាញ") : t("Simulated", "សាកល្បង")),
+          h("span", { class: "demo-pill" }, h("i"), OFFLINE && !WEB ? t("Offline demo", "ក្រៅបណ្តាញ") : t("Simulated", "សាកល្បង")),
           languageButton())),
       h("main", { class: "content" },
         officer && h("div", { class: "office-select" }, communeSelect((id) => run(async () => { await officerSignIn(id); go("requests"); }))),

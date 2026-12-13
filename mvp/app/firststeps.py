@@ -160,7 +160,7 @@ def personas():
 @router.get("/demo/qr.svg")
 def qr_code():
     require_demo_mode()
-    # Each code says when it stops being valid; the sign-in screen swaps it every 30 seconds.
+    # Each code says when it stops being valid; the sign-in screen swaps it every 40 seconds.
     qr = segno.make(f"firststeps-simulated-camdigikey:{uuid.uuid4()}:expires={now() + config.QR_SECONDS}",
                     error="m")
     return Response(qr.svg_inline(scale=5, border=2, dark="#183d30", light="#ffffff")

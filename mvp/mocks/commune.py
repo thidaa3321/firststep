@@ -246,7 +246,7 @@ def fetch_from_moi(request_id: str, request: Request):
         if released.status_code != 200:
             code = camdx.error_code(released)
             # MOI refused the numbers: close the case and tell FirstSteps.
-            closed = {"notice_not_verified": "rejected", "already_requested": "duplicate"}.get(code)
+            closed = {"notice_not_verified": "rejected"}.get(code)
             if closed:
                 _push_status(case, closed)
                 case["status"] = closed
@@ -303,9 +303,6 @@ def issue(request_id: str, request: Request):
         if (case["status"] != "review" or case["data"] is None
                 or any(g["code"] not in accepted for g in case["gaps"])):
             raise ApiError(409, "review_needed")
-        # One certificate per child, and never a second one.
-        if any(c["tracking"] in case["tracking_numbers"] for c in _certificates):
-            raise ApiError(409, "already_issued")
         new = [{"tracking": t, "certificate_no": f"SIM-BC-2026-{secrets.randbelow(10000):04d}",
                 "commune": case["commune"], "issued_on": now_iso()[:10]}
                for t in case["tracking_numbers"]]

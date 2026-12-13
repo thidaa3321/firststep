@@ -176,7 +176,7 @@ document.getElementById("reset").addEventListener("click", async () => {
    calling the commune's own officer API, one step at a time. */
 const STEP_MS = 1500;
 const RETRY_MS = 8000;
-const officer = { csrf: null };
+const officer = { csrf: null, commune: null, communes: null };
 const retryAt = new Map();  // case id -> time a failed step may be tried again
 const officerStatus = document.getElementById("officer-status");
 
@@ -220,13 +220,30 @@ function showOfficer(text, error = false) {
   officerStatus.classList.toggle("error", error);
 }
 
-async function officerTick() {
-  try {
-    if (!officer.csrf) {
-      officer.csrf = (await commune("POST", "/commune/demo-login", { commune: "tonle-bassac" })).csrf_token;
-    }
+async function officerSignIn(id) {
+  if (officer.csrf && officer.commune === id) return;
+  officer.csrf = (await commune("POST", "/commune/demo-login", { commune: id })).csrf_token;
+  officer.commune = id;
+}
+
+/* Every commune office works its own cases: one step per tick, at the first office with work. */
+async function dueCase() {
+  if (!officer.communes) {
+    const config = OFFLINE ? await MockApi.call("GET", "/api/config") : await (await fetch("/api/config")).json();
+    officer.communes = config.communes.map((c) => c.id);
+  }
+  for (const id of officer.communes) {
+    await officerSignIn(id);
     const cases = (await commune("GET", "/commune/cases")).reverse();  // oldest first
     const due = cases.find((c) => nextStep(c) && (retryAt.get(c.request_id) || 0) <= Date.now());
+    if (due) return due;
+  }
+  return null;
+}
+
+async function officerTick() {
+  try {
+    const due = await dueCase();
     if (due) {
       const [action, body] = nextStep(due);
       showOfficer(`Commune (simulated officer): ${STEP_LABEL[action]}…`);

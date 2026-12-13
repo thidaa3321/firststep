@@ -264,7 +264,10 @@ function pinPad(holder, onDone, buttonText) {
 
 /* ------------------------------------------------------------ sign-in */
 
-/* The sign-in QR code is only good for QR_SECONDS, then a new one replaces it. */
+/* The sign-in QR code is only good for QR_SECONDS, then a new one replaces it. On the website
+   (no server) the codes are made at build time by scripts/build-web.sh and shown in turn. */
+const WEB_QR_CODES = 12;
+const qrSrc = (seq) => (WEB ? `qr/qr-${seq % WEB_QR_CODES}.svg` : "/api/demo/qr.svg?v=" + seq);
 function qrText() {
   const left = Math.max(0, Math.ceil((state.qr.expires - Date.now()) / 1000));
   return t(`New code in ${left} s`, `កូដថ្មីក្នុងរយៈពេល ${left} វិនាទី`);
@@ -274,7 +277,7 @@ setInterval(() => {
   if (Date.now() >= state.qr.expires) {
     state.qr = { seq: state.qr.seq + 1, expires: Date.now() + QR_SECONDS * 1000 };
     const img = document.getElementById("qr-img");
-    if (img) img.src = "/api/demo/qr.svg?v=" + state.qr.seq;
+    if (img) img.src = qrSrc(state.qr.seq);
   }
   const timer = document.getElementById("qr-timer");
   if (timer) timer.textContent = qrText();
@@ -284,7 +287,6 @@ function parentSignIn() {
   const persona = state.login.persona;
   const card = persona
     ? h("section", { class: "identity-card" },
-      sim(t("Simulated CamDigiKey phone", "ទូរស័ព្ទ CamDigiKey គំរូ")),
       h("h2", null, t(persona.name, persona.kh)),
       h("p", null, t("Enter the sample PIN to confirm it is you. Never type a real PIN here.", "បញ្ចូលលេខ PIN គំរូដើម្បីបញ្ជាក់ថាជាអ្នក។ កុំបញ្ចូលលេខ PIN ពិត។")),
       errorBox(),
@@ -295,13 +297,12 @@ function parentSignIn() {
       h("button", { class: "textbtn", onclick: () => { state.login = { persona: null, pin: "" }; state.error = ""; render(); } },
         t("Back to QR code", "ត្រឡប់ទៅលេខកូដ QR")))
     : h("section", { class: "identity-card" },
-      sim(t("Simulated CamDigiKey", "CamDigiKey គំរូ")),
       h("h2", null, t("Scan to sign in", "ស្កេនដើម្បីចូលប្រើ")),
       h("div", { class: "qr-frame" },
-        OFFLINE
+        OFFLINE && !WEB
           ? h("div", { class: "qr-offline" }, icon("shield", 56))
-          : h("img", { id: "qr-img", src: "/api/demo/qr.svg?v=" + state.qr.seq, alt: t("Demo sign-in QR code", "លេខកូដ QR គំរូ"), width: "165", height: "165" })),
-      !OFFLINE && h("p", { id: "qr-timer", class: "qr-timer" }, qrText()),
+          : h("img", { id: "qr-img", src: qrSrc(state.qr.seq), alt: t("Demo sign-in QR code", "លេខកូដ QR គំរូ"), width: "165", height: "165" })),
+      (!OFFLINE || WEB) && h("p", { id: "qr-timer", class: "qr-timer" }, qrText()),
       h("p", null, t("Choose who is scanning:", "ជ្រើសរើសអ្នកស្កេន៖")),
       errorBox(),
       h("div", { class: "personas" }, state.personas.filter((p) => !p.hidden).map((p) =>
@@ -629,7 +630,7 @@ function parentDetail(request) {
       confirmCorrect("confirm-doc", holder, syncUpload),
       h("div", { class: "chips" },
         send,
-        h("button", { class: "secondary", id: "send-sample", disabled: state.busy || !state.uploadConfirmed, onclick: () => sendDocument(request, sampleDocument()) },
+        !WEB && h("button", { class: "secondary", id: "send-sample", disabled: state.busy || !state.uploadConfirmed, onclick: () => sendDocument(request, sampleDocument()) },
           icon("file", 17), t("Demo: send sample certificate", "សាកល្បង៖ ផ្ញើសំបុត្រគំរូ")))),
     h("div", { class: "detail-grid" },
       h("section", { class: "panel" },

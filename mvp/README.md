@@ -72,7 +72,7 @@ with the team's bearer token. All of them appear live in the log, with ids and n
 | Token checks: signature, expiry, one use, right commune, parent matches child | **Built** and tested |
 | Sessions, access control, input and upload checks | **Built** and tested |
 | CamDigiKey login and PIN | Simulated. The sample PIN never leaves the browser |
-| Sign-in QR code | Simulated. A new code every 30 seconds, with a seconds countdown; each code carries its expiry time. Nobody scans it in the demo |
+| Sign-in QR code | Simulated. A new code every 40 seconds, with a seconds countdown; each code carries its expiry time. Nobody scans it in the demo |
 | Parent confirms before sending a missing item | **Built**: a "make sure everything is correct" tick box gates the send button; editing clears the tick |
 | MOI data: birth notices, people, ID documents, birth and marriage records | **Live** from the organisers' CamDX sandbox, MOI routes only. Read-only, synthetic |
 | MOI data the sandbox does not hold | **Team mock data** (`data/moi_supplement.json`), marked on screen |
@@ -103,9 +103,9 @@ Keys are created on first run in `keys/` and are never committed. The CamDX sand
 | Parent | `POST /api/auth/demo-login`, `/api/auth/logout`, `GET /api/me` | Simulated CamDigiKey session |
 | Parent | `POST /api/requests`, `GET /api/requests`, `GET /api/requests/{id}` | Approve and follow a request |
 | Parent | `POST /api/requests/{id}/withdraw`, `/uploads`, `/child-name` | Withdraw; send a missing document; give a name for an unnamed baby |
-| Commune → FirstSteps | `POST /api/requests/{id}/consent-token`, `/status` | Get a token; report progress (`duplicate` after MOI answers `already_requested`) |
+| Commune → FirstSteps | `POST /api/requests/{id}/consent-token`, `/status` | Get a token; report progress |
 | FirstSteps → commune | `POST /commune/cases`, `/commune/cases/{id}/uploads`, `/child-name`, `/withdrawn` | Deliver a case; forward a document or baby's name (FirstSteps keeps no copy) |
-| Commune → MOI | `POST /moi/release` | Exchange a token for data. MOI checks the token; then that each tracking number names this parent (else 404 `notice_not_verified`); then that it has not already released data for that number, for any parent or commune (else 409 `already_requested`); only then reads the CamDX sandbox. Strangers never reach the second check |
+| Commune → MOI | `POST /moi/release` | Exchange a token for data. MOI checks the token; then that each tracking number names this parent (else 404 `notice_not_verified`); only then reads the CamDX sandbox. No duplicate check (D35): a child may be requested again |
 | MOI, commune → CamDX sandbox (organisers) | `GET /moi/open-api/v1/people/{id}`, `/people/{id}/birth-notices`, `/people/{id}/identity-documents`, `/people/{id}/civil-records`, `/people/{id}/residences`, `/civil-records?record_type=BIRTH&birth_notice_id=…`; `GET /mop/open-api/v1/geo-areas` (Ministry of Planning area code list) | Read-only MOI and MOP data, `Authorization: Bearer` team token |
 | Officer | `POST /commune/demo-login`, `GET /commune/cases` | Officer session and queue |
 | Officer | `POST /commune/cases/{id}/accept`, `fetch`, `review`, `issue`, `collect` | Work a case (accept = take the request on; the commune's own duplicate checks are not simulated) |

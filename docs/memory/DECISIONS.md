@@ -243,6 +243,7 @@
 - **Why:** team lead: the log must show verification before any data fetch. Log stays newest on top.
 
 ## D33. MOI refuses a child it has already released data for (13 Dec)
+- **Removed by D35 the same day.**
 - **Picked:** MOI remembers each tracking number it released data for (memory, cleared on demo
   reset). In `POST /moi/release`, after the parent check passes, a number seen before -> 409
   `already_requested`, log row "MOI: already requested for this child. Nothing fetched, nothing
@@ -268,3 +269,11 @@
   hosted database first: after the hackathon.
 - **Limit:** browser imitation: no real HTTP between services, no signatures, no live sandbox.
   The laptop server (with the log screen) stays the real demo.
+
+## D35. No duplicate check, so demo numbers can be reused (13 Dec)
+- **Picked:** removed MOI's "already requested" check (D33) and the commune mock's "one certificate
+  per child" guard at Issue, on the server and the website. A child may be requested and issued
+  again. Kept: parent-child check (wrong number or not your child → "not verified", nothing
+  released) and FirstSteps' "already open" guard (same parent, same commune, request in progress).
+- **Why:** team lead: the correct demo numbers must work again in one session.
+- **If asked:** "Duplicate certificates are the commune's own check (D30), not simulated."

@@ -675,39 +675,16 @@ def test_wrong_number_stops_moi_after_the_check(who, numbers, team_checked):
     assert steps == expected  # no registry or team data read after the rejection
 
 
-def test_moi_refuses_a_child_already_requested_after_issue():
-    """Same parent, right number, certificate already issued: the request still goes through
-    CamDX to the commune and MOI, and MOI refuses it after the parent check."""
+def test_the_same_child_can_be_requested_and_issued_again():
+    """No duplicate check (D35): the demo numbers can be reused in one session."""
     dad, clerk = parent(VICHET), officer()
-    first = checked(dad, clerk, [SREYPICH])
-    clerk.post(f"/commune/cases/{first}/fetch")
-    assert clerk.post(f"/commune/cases/{first}/issue").json()["status"] == "ready"
-    again = checked(dad, clerk, [SREYPICH])
-    case = clerk.post(f"/commune/cases/{again}/fetch").json()
-    assert case["status"] == "duplicate" and case["data"] is None
-    seen = status_of(dad, again)
-    assert seen["status"] == "duplicate" and seen["released"] is False
-    log = httpx.get(f"{BASE}/api/camdx-log").json()
-    assert _moi_steps(log)[-2:] == [
-        "MOI: tracking number verified",
-        "MOI: already requested for this child. Nothing fetched, nothing sent"]
-    release = [e for e in log if e["path"] == "/moi/release"][-1]
-    assert release["status"] == 409 and release["received"] == {"code": "already_requested"}
-    assert [e["label"] for e in log if e["seq"] > release["end_seq"]] == ["Status update: duplicate"]
-
-
-def test_moi_refuses_a_second_request_at_another_commune_while_the_first_is_open():
-    dad, clerk = parent(KOSAL), officer()
-    first = checked(dad, clerk, [BOPHA])
-    clerk.post(f"/commune/cases/{first}/fetch")
-    again = new_request(dad, [BOPHA], commune="bkk1")
-    other_clerk = officer("bkk1")
-    other_clerk.post(f"/commune/cases/{again}/accept")
-    assert other_clerk.post(f"/commune/cases/{again}/fetch").json()["status"] == "duplicate"
+    for _ in range(2):
+        rid = checked(dad, clerk, [SREYPICH])
+        assert clerk.post(f"/commune/cases/{rid}/fetch").json()["status"] == "review"
+        assert clerk.post(f"/commune/cases/{rid}/issue").json()["status"] == "ready"
 
 
 def test_stranger_with_a_released_number_still_gets_not_verified():
-    """'Already requested' is only for the verified parent; anyone else learns nothing."""
     dad, clerk = parent(KOSAL), officer()
     clerk.post(f"/commune/cases/{checked(dad, clerk, [BOPHA])}/fetch")
     stranger = parent(RAKSMEY)

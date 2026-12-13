@@ -29,9 +29,6 @@ _private_key = signing.load_key("moi_private.pem")
 _firststeps_public_key = signing.load_key("firststeps_public.pem")
 
 _used_tokens: set = set()
-# Tracking numbers MOI has already released data for (simulated MOI memory, cleared on demo
-# reset). A number that comes back is refused, for any parent or commune.
-_released_notices: set = set()
 _lock = threading.Lock()
 # Used-token memory is lost on restart, so older tokens are refused.
 _started_at = now()
@@ -42,11 +39,6 @@ SUPPLEMENT_PEOPLE = config.SUPPLEMENT["people"]
 NEW_NOTICES = config.SUPPLEMENT["new_birth_notices"]
 SEX = {"F": "Female", "M": "Male"}
 ME = "moi"
-
-
-def reset() -> None:
-    with _lock:
-        _released_notices.clear()
 
 
 def _person(person_id: str) -> dict | None:
@@ -354,19 +346,7 @@ def release(body: Release, request: Request):
     _log_decision("MOI: tracking number verified", "birth notice names this parent",
                   200, {"result": "verified"})
 
-    # 5. Only for the verified parent: has this child been requested before? Checked and
-    #    recorded in one step, so two releases for one child can never both pass.
-    with _lock:
-        repeat = any(number in _released_notices for number in tracking)
-        if not repeat:
-            _released_notices.update(tracking)
-    if repeat:
-        _log_decision("MOI: already requested for this child. Nothing fetched, nothing sent",
-                      "data not released before for this tracking number", 409,
-                      {"code": "already_requested"})
-        raise ApiError(409, "already_requested")
-
-    # 6. Only now read the rest of the registry and the team mock data.
+    # 5. Only now read the rest of the registry and the team mock data.
     data, gaps = _release([mine[number] for number in tracking], fields)
     _log_team_data(team_notices, data)
     reply = signing.sign({

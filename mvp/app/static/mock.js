@@ -35,10 +35,10 @@ const MockApi = (() => {
     });
   }
   /* The release call, with MOI's decision on the tracking numbers shown inside it. */
-  /* result: "released", "rejected" (wrong number) or "duplicate" (already requested). */
+  /* result: "released" or "rejected" (wrong number). */
   function moiCall(state, from, result) {
-    const status = { released: 200, rejected: 404, duplicate: 409 }[result];
-    const code = { rejected: "notice_not_verified", duplicate: "already_requested" }[result];
+    const status = { released: 200, rejected: 404 }[result];
+    const code = { rejected: "notice_not_verified" }[result];
     const call = {
       seq: ++state.seq, end_seq: null, sent_at: now(), at: now(), from, to: "moi", via: "simulated",
       label: "Ask MOI: check tracking number, then release data", method: "POST", path: "/moi/release",
@@ -54,10 +54,6 @@ const MockApi = (() => {
       check("MOI: tracking number rejected. Nothing fetched, nothing sent", "birth notice names this parent", 404, { code });
     } else {
       check("MOI: tracking number verified", "birth notice names this parent", 200, { result: "verified" });
-      if (result === "duplicate") {
-        check("MOI: already requested for this child. Nothing fetched, nothing sent",
-          "data not released before for this tracking number", 409, { code });
-      }
     }
     call.end_seq = ++state.seq;
   }
@@ -106,14 +102,6 @@ const MockApi = (() => {
         move(c, "rejected");
         return;
       }
-      state.released = state.released || [];
-      if (c.tracking_numbers.some((n) => state.released.includes(n))) {
-        moiCall(state, me, "duplicate");
-        tell("duplicate");
-        move(c, "duplicate");
-        return;
-      }
-      state.released.push(...c.tracking_numbers);
       moiCall(state, me, "released");
       c.data = answer.data;
       c.gaps = answer.gaps;
@@ -134,7 +122,6 @@ const MockApi = (() => {
       const accepted = new Set([...c.uploads.filter((u) => u.state === "accepted").map((u) => u.item),
         ...Object.values(c.names).filter((n) => n.state === "accepted").map((n) => "child_name:" + n.tracking)]);
       if (c.status !== "review" || c.gaps.some((g) => !accepted.has(g.code))) fail("review_needed");
-      if (D.certificates.concat(state.cases.flatMap((x) => x.certificates)).some((x) => c.tracking_numbers.includes(x.tracking))) fail("already_issued");
       c.certificates = c.tracking_numbers.map((n) => ({ tracking: n, certificate_no: "SIM-BC-2026-" + random().slice(0, 4), commune: c.commune,
         child_name: c.names[n] ? c.names[n].surname + " " + c.names[n].given_name : c.data.children.find((x) => x.tracking === n).child_name }));
       c.pickup_code = random();

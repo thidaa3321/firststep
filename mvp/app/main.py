@@ -82,7 +82,6 @@ def reset_demo(request: Request):
     require_app_header(request)
     firststeps.reset()
     commune.reset()
-    moi.reset()
     camdx.clear_log()
 
 

@@ -19,7 +19,7 @@ name yet. Wrong number to type: `BIRTH-NOTICE-9005` (does not exist).
 
 | Time | Do | Say |
 |---|---|---|
-| 0:00 | Point at the QR countdown | "Parents sign in with CamDigiKey. The code changes every 30 seconds." |
+| 0:00 | Point at the QR countdown | "Parents sign in with CamDigiKey. The code changes every 40 seconds." |
 | 0:10 | **MEAS Visal** → **Confirm identity** → **New request**. Both twins' numbers are filled in: change the second to `BIRTH-NOTICE-9005` → **Review request** | "Twins. One request, one approval for both. Say he mistypes one number." |
 | 0:30 | Tick → **Approve with PIN** → **Approve** | "He sees exactly what will be shared, with whom, and approves once." |
 | 0:40 | Watch the log; the pop-up arrives: **Please check your request** | "The commune accepts the request, asks FirstSteps for a 5-minute token, asks MOI. MOI cannot match one number to him, so it releases nothing at all, for either child." Point at the red **404 REFUSED** line |

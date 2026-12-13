@@ -15,6 +15,17 @@ for f in demo.js portal.js; do
 done
 sed -i 's|^  const SESSION_ONLY = false;$|  const SESSION_ONLY = true;|' "$out/mock.js"
 grep -q '^  const SESSION_ONLY = true;' "$out/mock.js" || { echo "session switch not set in mock.js" >&2; exit 1; }
+# Sign-in QR codes for the website (no server to make them): same library and style as the server.
+mkdir -p "$out/qr"
+../.venv/Scripts/python - "$out/qr" <<'PY'
+import sys, uuid
+import segno
+for i in range(12):
+    code = segno.make(f"firststeps-simulated-camdigikey:{uuid.uuid4()}", error="m")
+    svg = code.svg_inline(scale=5, border=2, dark="#183d30", light="#ffffff")
+    with open(f"{sys.argv[1]}/qr-{i}.svg", "w", encoding="utf-8") as f:
+        f.write(svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ', 1))
+PY
 # One screen: the portal is the home page. No exchange log screen.
 cp "$out/portal.html" "$out/index.html"
 rm -f "$out/demo.js" "$out/demo.css"

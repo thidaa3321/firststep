@@ -10,8 +10,6 @@
 2. Decide: fill the README row "Other work during the event" (draft rows given in chat 13 Dec) or not.
 3. Khmer check (Sophanit): "Accepted by commune" ឃុំ ឬសង្កាត់បានទទួលយក; timeline
    ឃុំ ឬសង្កាត់បានទទួលយកសំណើរបស់អ្នក; officer "Accept request" ទទួលយកសំណើ; plus N12 strings.
-3b. Khmer check (Sophanit), D33: status "Already requested" បានស្នើសុំរួចហើយ; timeline
-   "Request closed. This child was already requested" បានបិទសំណើ។ កូននេះត្រូវបានស្នើសុំរួចហើយ
 3c. Khmer check (Sophanit), D34 website: wrong PIN "Wrong PIN. Try again." លេខ PIN មិនត្រឹមត្រូវ។ សូមព្យាយាមម្តងទៀត។
 4. Optional: mock log line "Birth notices" → "Babies' birth notices (mock data)" (asked, not decided).
 5. Rehearse the 3-minute run; record the backup video.

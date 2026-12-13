@@ -8,7 +8,7 @@
   const STEP_MS = 1500;
   const RETRY_MS = 8000;
   const retryAt = new Map();  // case id -> time a failed step may be tried again
-  let signedIn = false;
+  let communes = null;  // every commune office; each one works its own cases
 
   function nextStep(c) {
     if (c.status === "received") return ["accept"];
@@ -23,24 +23,21 @@
 
   async function tick() {
     try {
-      if (!signedIn) {
-        await MockApi.call("POST", "/commune/demo-login", { commune: "tonle-bassac" });
-        signedIn = true;
-      }
-      const cases = (await MockApi.call("GET", "/commune/cases")).reverse();  // oldest first
-      const due = cases.find((c) => nextStep(c) && (retryAt.get(c.request_id) || 0) <= Date.now());
-      if (due) {
+      if (!communes) communes = (await MockApi.call("GET", "/api/config")).communes.map((c) => c.id);
+      for (const commune of communes) {  // one step per tick, at the first office with work
+        await MockApi.call("POST", "/commune/demo-login", { commune });
+        const cases = (await MockApi.call("GET", "/commune/cases")).reverse();  // oldest first
+        const due = cases.find((c) => nextStep(c) && (retryAt.get(c.request_id) || 0) <= Date.now());
+        if (!due) continue;
         const [action, body] = nextStep(due);
         try {
           await MockApi.call("POST", `/commune/cases/${due.request_id}/${action}`, body);
-        } catch (error) {
-          if (error.code === "session_expired") signedIn = false;
-          else retryAt.set(due.request_id, Date.now() + RETRY_MS);
+        } catch {
+          retryAt.set(due.request_id, Date.now() + RETRY_MS);
         }
+        break;
       }
-    } catch (error) {
-      if (error.code === "session_expired") signedIn = false;
-    }
+    } catch { /* try again next tick */ }
     setTimeout(tick, STEP_MS);
   }
   tick();
